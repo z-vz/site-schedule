@@ -8,14 +8,15 @@ def R(a, b):
     src = src.replace(a, b)
 
 # --- storage: talk to the Worker's /api instead of the Claude artifact db
-R('''function save(job){
-  if(col){const {id,...body}=job;col.doc(id).set(JSON.parse(JSON.stringify(body))).catch(e=>setStatus("Couldn't save: "+(e&&e.message||"try again")))}
-  else ls.set("ss.jobs",jobs);
-}
-function remove(id){
+# the source's own remove() is replaced by the API version defined with save() below
+R('''function remove(id){
   jobs=jobs.filter(j=>j.id!==id);
   if(col)col.doc(id).delete().catch(()=>setStatus("Couldn't delete, try again"));else ls.set("ss.jobs",jobs);
   render();
+}''', "")
+R('''function save(job){
+  if(col){const {id,...body}=job;col.doc(id).set(JSON.parse(JSON.stringify(body))).catch(e=>setStatus("Couldn't save: "+(e&&e.message||"try again")))}
+  else ls.set("ss.jobs",jobs);
 }''', '''let pinAsked=false;
 async function api(method,path,body){
   const h={"content-type":"application/json"};const pin=ls.get("ss.pin");if(pin)h["x-pin"]=pin;
@@ -28,6 +29,10 @@ function save(job){
   ls.set("ss.jobs",jobs);
   const {id,...body}=job;
   api("PUT","jobs/"+encodeURIComponent(id),JSON.parse(JSON.stringify(body))).then(()=>setStatus("Saved")).catch(e=>setStatus("Couldn't save: "+e.message));
+}
+function savePeople(){
+  ls.set("ss.people",people);
+  api("PUT","jobs/_people",{kind:"people",list:JSON.parse(JSON.stringify(people))}).then(()=>setStatus("Saved")).catch(e=>setStatus("Couldn't save people: "+e.message));
 }
 function remove(id){
   jobs=jobs.filter(j=>j.id!==id);ls.set("ss.jobs",jobs);
@@ -47,10 +52,11 @@ function askPin(){
 }
 async function load(force){
   if(!force&&(drag||rdrag||mdrag||$("#modal").innerHTML))return;
-  try{const list=await api("GET","jobs");jobs=list.map(norm);ls.set("ss.jobs",jobs);render();
+  try{const list=await api("GET","jobs");ingest(list);ls.set("ss.jobs",jobs);ls.set("ss.people",people);render();
     const t=new Date();setStatus("Synced "+t.getHours()+":"+pad(t.getMinutes()))}
   catch(e){if(!pinAsked)setStatus("Offline: showing the last copy on this device")}
 }''')
+R('''function savePeople(){ls.set("ss.people",people);if(col)col.doc("_people").set({kind:"people",list:JSON.parse(JSON.stringify(people))}).catch(e=>setStatus("Couldn't save people: "+(e&&e.message||"try again")))}''',"")
 R('''// data
 jobs=(ls.get("ss.jobs")||[]).map(norm);render();scrollToToday();
 (async()=>{
@@ -58,7 +64,7 @@ jobs=(ls.get("ss.jobs")||[]).map(norm);render();scrollToToday();
   try{if(window.claude&&window.claude.use)db=await window.claude.use("db")}catch(e){db=null}
   if(!db){setStatus("Saved in this browser only");return}
   col=db.collection("jobs");
-  col.onSnapshot(snap=>{if(drag||rdrag||mdrag)return;jobs=snap.docs.map(d=>norm({id:d.id,...d.data()}));render();setStatus("Synced")},
+  col.onSnapshot(snap=>{if(drag||rdrag||mdrag)return;ingest(snap.docs.map(d=>({id:d.id,...d.data()})));render();setStatus("Synced")},
     err=>setStatus("Couldn't load saved jobs: "+(err&&err.message||"reload to retry")));
 })();''', '''// data: show the copy on this device straight away, then fetch the latest and keep checking
 jobs=(ls.get("ss.jobs")||[]).map(norm);render();scrollToToday();

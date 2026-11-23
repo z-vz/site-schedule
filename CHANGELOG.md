@@ -14,6 +14,12 @@ Done so far:
 - **Pinch to zoom**: two fingers on a phone, or Ctrl/⌘ + scroll or a trackpad pinch on a computer (50–250%, remembered on each device).
 - **Pick both dates at once**: a calendar where you tap the first day, then the last day, with a work-day count. It's used for visits in the job form and the visit editor. Enter after typing a new job's name opens it.
 - **Archive instead of delete**: archived jobs are hidden from the chart and counts, and listed under "Archived (n)" with Restore. Deleting for good is a separate two-tap step from that list.
-- Fix: month labels overlapped when the 1st fell on a weekend.
+- **People & resources**: staff, subcontractors or equipment, managed from "People". Each visit has "Who's on it"; a job has a "Usual crew" that its visits use by default. Old visits show as yours, so no data is rewritten.
+- **Jobs view: tap a name** to see that person's schedule. Jobs and visits they're not on are greyed out in place, and their next 4 weeks (booked, free, next clash) are shown. Tap the name again for everyone. Only one person at a time; it always opens on everyone.
+- **People view**: one row per person (tickboxes choose who shows). Overlapping visits stack, double-bookings get a red outline, and each name shows free days or the next clash.
+- **Clash warning** in the visit editor when someone is already booked elsewhere on those days.
+- **Unassigned visits** get a red box, and the job is marked "Unassigned".
+- Pinch zoom also makes rows a little taller (about √zoom).
+- Fixes: month labels overlapped when the 1st fell on a weekend or midweek; the Cloudflare build script works with the current source again.
 
-Still planned: multiple schedules (for example per employee) with a combined view and tickboxes, resizing visits on a phone, email notifications.
+Still planned: resizing visits on a phone, email notifications.

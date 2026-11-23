@@ -74,7 +74,43 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
 .bar.drag{cursor:grabbing;box-shadow:0 4px 14px rgba(0,0,0,.25)}
 .bar .h{position:absolute;top:0;bottom:0;width:8px;cursor:ew-resize}
 .bar .h.l{left:0}.bar .h.r{right:0}
-.bar .lbl{overflow:hidden;text-overflow:ellipsis;pointer-events:none}
+.bar .lbl{overflow:hidden;text-overflow:ellipsis;pointer-events:none;flex:1;min-width:0}
+/* people */
+.chips{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.pchip{display:inline-flex;align-items:center;gap:5px;font:inherit;font-size:13px;color:var(--ink);background:var(--panel);border:1px solid var(--line-strong);border-radius:999px;padding:3px 10px 3px 4px;cursor:pointer}
+.pchip[aria-pressed="false"]{opacity:.55;background:transparent}
+.pchip .cb{width:15px;height:15px;border-radius:4px;background:var(--ink);color:var(--bg);font-size:10px;line-height:1;display:grid;place-items:center}
+.pchip[aria-pressed="false"] .cb{background:transparent;box-shadow:inset 0 0 0 1.5px var(--muted);color:transparent}
+.pchip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.pchip.nocb{padding-left:4px}
+.pchip.nocb[aria-pressed="false"]{opacity:1;background:var(--panel)}
+.row.dimrow .name{opacity:.45}
+.bar.dim,.row.dimrow .mk{filter:grayscale(1);opacity:.3}
+.bar.unas{box-shadow:0 0 0 2px var(--panel),0 0 0 4px var(--c5)}
+.s .unas-t{color:var(--c5);font-weight:600}
+.soon li button.dim{opacity:.4}
+.pchip.mgr{padding:3px 10px;border-style:dashed;color:var(--muted)}
+.av{width:18px;height:18px;border-radius:50%;color:#fff;font-size:9.5px;font-weight:700;display:inline-grid;place-items:center;flex:0 0 auto;line-height:1;letter-spacing:0}
+.bar .bd{display:flex;gap:1px;flex:0 0 auto;padding-left:3px;pointer-events:none}
+.bar .bd .av{width:15px;height:15px;font-size:8px;box-shadow:0 0 0 1.5px rgba(255,255,255,.9)}
+.bar.pv{height:18px;font-size:10.5px;padding:0 6px;border-radius:4px}
+.prow .nm{cursor:pointer}
+.prow .t .av{margin-right:2px}
+.clash{position:absolute;top:2px;bottom:2px;border:2px solid var(--c5);border-radius:5px;pointer-events:none;z-index:4;box-shadow:0 0 0 2px color-mix(in srgb,var(--c5) 22%,transparent)}
+.s .bad{color:var(--c5);font-weight:600}
+.who{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.pc{display:inline-flex;align-items:center;gap:5px;font:inherit;font-size:13px;color:var(--ink);background:transparent;border:1px solid var(--line-strong);border-radius:999px;padding:3px 10px 3px 4px;cursor:pointer;opacity:.6}
+.pc[aria-pressed="true"]{opacity:1;border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink);background:var(--bg)}
+.pc.add{opacity:1;border-style:dashed;padding-left:10px;color:var(--muted)}
+.pc-new{display:flex;gap:6px}.pc-new input{font:inherit;font-size:13px;color:var(--ink);background:var(--bg);border:1px solid var(--line-strong);border-radius:6px;padding:5px 8px;width:11em}
+.warn{font-size:12px;background:color-mix(in srgb,var(--c5) 12%,var(--panel));color:var(--c5);border-radius:6px;padding:6px 8px}
+.pm-l{display:grid;gap:8px;max-height:55vh;overflow:auto}
+.pm-r{display:grid;grid-template-columns:auto 1fr 3.4em 8.5em auto;gap:6px;align-items:center}
+.pm-r input,.pm-r select{font:inherit;font-size:13px;color:var(--ink);background:var(--bg);border:1px solid var(--line-strong);border-radius:6px;padding:6px 7px;min-width:0;width:100%}
+.pm-r .avb{border:0;padding:0;background:none;cursor:pointer}.pm-r .avb .av{width:28px;height:28px;font-size:12px}
+.pm-r.arch{opacity:.55}
+.pm-r .own{font-size:11px;color:var(--muted);text-align:center}
+@media (max-width:520px){.pm-r{grid-template-columns:auto 1fr 3.2em auto}.pm-r select{grid-column:2/4}}
 .addrow .name{color:var(--muted);font-weight:500}
 .addrow .cell{cursor:copy}
 .addrow .cell:hover{background:color-mix(in srgb,var(--accent) 14%,transparent)}
@@ -192,6 +228,8 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
   .tools{gap:5px;width:100%}
   .tools button,.seg button,.jump{padding:5px 8px;font-size:13px}
   .jump .jl{display:none}
+  #add .lg{display:none}
+  .tools{flex-wrap:nowrap}
   #add{margin-left:auto}
   .summary{font-size:12px;gap:0 10px}
   .soon{padding:6px 8px;gap:4px;border-radius:6px}.soon h3{font-size:13px}
@@ -231,18 +269,20 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
   <header>
     <div>
       <h1>Site Schedule</h1>
-      <div class="sub">Plan jobs across the weeks ahead. Scroll sideways through time, or use Go to date. Hold a job name and drag to set priority. Drag a bar to move it, drag its ends to change dates. Click an empty day on a job’s line to add another visit or a notification. Click a bar or ◆ to set its status. Pinch (or Ctrl + scroll) to zoom.</div>
+      <div class="sub">Plan jobs across the weeks ahead. Scroll sideways through time, or use Go to date. Hold a job name and drag to set priority. Switch to People to see who is on what. Drag a bar to move it, drag its ends to change dates. Click an empty day on a job’s line to add another visit or a notification. Click a bar or ◆ to set its status. Pinch (or Ctrl + scroll) to zoom.</div>
     </div>
     <div class="tools">
       <button id="today">Today</button>
       <label class="jump" for="jump" title="Go to a date"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="1.5" y="3" width="13" height="11.5" rx="1.5"/><path d="M1.5 6.5h13M5 1.2v3.2M11 1.2v3.2"/></svg><span class="jl">Go to date</span><input type="date" id="jump" aria-label="Go to date"></label>
-      <div class="seg" role="group" aria-label="Sort jobs" id="sortseg">
-        <button data-sort="manual" aria-pressed="true">Manual order</button>
-        <button data-sort="date" aria-pressed="false">By date</button>
+      <div class="seg" role="group" aria-label="View" id="viewseg">
+        <button data-view="jobs" aria-pressed="true">Jobs</button>
+        <button data-view="people" aria-pressed="false">People</button>
       </div>
-      <button class="primary" id="add">+ Add job</button>
+      <button id="sortbtn" title="Switch between sorting by next visit and your manual order">↕ Date</button>
+      <button class="primary" id="add">+ Add<span class="lg"> job</span></button>
     </div>
   </header>
+  <div class="chips" id="chips" aria-label="Show people"></div>
   <div class="summary" id="summary"></div>
   <section class="soon" aria-labelledby="soon-h"><h3 id="soon-h">Coming up · next 14 days</h3><ul id="soon"></ul></section>
   <div class="board" id="board"><div class="empty">Loading schedule…</div></div>
@@ -291,7 +331,7 @@ const EST={booked:"Confirmed",tentative:"Unconfirmed",done:"Done"};
 const stOpts=(cur,names)=>Object.keys(ST).map(k=>`<option value="${k}"${k===cur?" selected":""}>${(names||ST)[k]}</option>`).join("");
 // older jobs had a single start/end: turn that into the first visit
 function norm(j){
-  const v=Array.isArray(j.visits)&&j.visits.length?j.visits.map(x=>({start:x.start,end:x.end>=x.start?x.end:x.start,label:x.label||"",status:ST[x.status]?x.status:(ST[j.status]?j.status:"booked")})):[{start:j.start||TODAY,end:j.end||j.start||TODAY,label:"",status:ST[j.status]?j.status:"booked"}];
+  const v=Array.isArray(j.visits)&&j.visits.length?j.visits.map(x=>({start:x.start,end:x.end>=x.start?x.end:x.start,label:x.label||"",status:ST[x.status]?x.status:(ST[j.status]?j.status:"booked"),...(Array.isArray(x.who)?{who:x.who.slice()}:{})})):[{start:j.start||TODAY,end:j.end||j.start||TODAY,label:"",status:ST[j.status]?j.status:"booked"}];
   const ev=Array.isArray(j.events)?j.events.filter(e=>e&&e.date).map(e=>({date:e.date,label:e.label||"",status:ST[e.status]?e.status:"booked"})):[];
   return derive({...j,visits:v,events:ev});
 }
@@ -320,6 +360,60 @@ function reorder(id,to){
   const [m]=l.splice(from,1);l.splice(Math.max(0,Math.min(l.length,to)),0,m);
   l.forEach((j,i)=>{if(j.order!==i){j.order=i;save(j)}});
   setStatus("Order saved");render();
+}
+// ---------- people: who is on each visit
+// visit.who (list of person ids) wins; otherwise the job's usual crew; otherwise the owner (you).
+// Nothing is rewritten for old jobs: they simply show as yours until you change them.
+const PCOL=["#1E2622","#C2531B","#2C6E8F","#2F7A5E","#8A4F9E","#B0791A","#B5453A","#5B6770"];
+const PTYPE={staff:"Staff",sub:"Subcontractor",equip:"Equipment"};
+let focus=null,people=[],view=ls.get("ss.view")==="people"?"people":"jobs",hidden=new Set(ls.get("ss.hidden")||[]);
+function normPeople(list){
+  let l=Array.isArray(list)?list.filter(p=>p&&p.id&&p.name):[];
+  if(!l.length)l=[{id:"p_me",name:"Me",owner:true}];
+  if(!l.some(p=>p.owner))l[0].owner=true;
+  return l.map((p,i)=>({...p,ini:String(p.ini||p.name.trim()[0]||"?").slice(0,2).toUpperCase(),color:p.color||PCOL[i%PCOL.length],type:PTYPE[p.type]?p.type:"staff"}));
+}
+const owner=()=>people.find(p=>p.owner)||people[0];
+const pById=id=>people.find(p=>p.id===id);
+const activePeople=()=>people.filter(p=>!p.archived);
+const multi=()=>activePeople().length>1;
+function whoOf(j,v){const w=Array.isArray(v.who)?v.who:Array.isArray(j.crew)?j.crew:[owner().id];return w.filter(id=>pById(id))}
+const visVisit=(j,v)=>{const w=whoOf(j,v);return !w.length||w.some(id=>!hidden.has(id))};
+const avatar=p=>`<span class="av" style="background:${p.color}" aria-hidden="true">${esc(p.ini)}</span>`;
+function savePeople(){ls.set("ss.people",people);if(col)col.doc("_people").set({kind:"people",list:JSON.parse(JSON.stringify(people))}).catch(e=>setStatus("Couldn't save people: "+(e&&e.message||"try again")))}
+function ingest(list){const pd=list.find(d=>d.id==="_people");if(pd)people=normPeople(pd.list);jobs=list.filter(d=>d.id!=="_people"&&d.kind!=="people").map(norm)}
+// every booked or tentative visit a person is on, day by day (for clashes and free days)
+function personDays(pid,skip){const m=new Map();live().forEach(j=>j.visits.forEach((v,vi)=>{if(v.status==="done"||(skip&&skip.j===j.id&&skip.vi===vi))return;if(!whoOf(j,v).includes(pid))return;for(let d=v.start;d<=v.end;d=addDays(d,1)){if(!m.has(d))m.set(d,[]);m.get(d).push({j,v,vi})}}));return m}
+function clashDays(pid){const out=[];personDays(pid).forEach((l,d)=>{if(l.length>1)out.push(d)});return out.sort()}
+function whoChips(sel,id){return activePeople().concat(people.filter(p=>p.archived&&sel.includes(p.id))).map(p=>`<button type="button" class="pc" data-p="${p.id}" aria-pressed="${sel.includes(p.id)}">${avatar(p)}${esc(p.name)}${p.type!=="staff"?` · ${PTYPE[p.type].toLowerCase()}`:""}</button>`).join("")+`<button type="button" class="pc add" data-padd="${id}">+ Person</button>`}
+// wire a "who" chip group; onChange gets the new selection
+function wireWho(el,sel,onChange){
+  el.innerHTML=whoChips(sel,el.id);
+  el.onclick=e=>{const c=e.target.closest("[data-p]");if(c){const id=c.dataset.p;const i=sel.indexOf(id);i<0?sel.push(id):sel.splice(i,1);c.setAttribute("aria-pressed",String(i<0));onChange(sel);return}
+    if(e.target.closest("[data-padd]")){const box=document.createElement("span");box.className="pc-new";box.innerHTML=`<input placeholder="Name, e.g. Ben" aria-label="New person's name"><button type="button">Add</button>`;e.target.closest("[data-padd]").replaceWith(box);
+      const inp=box.querySelector("input");inp.focus();const add=()=>{const n=inp.value.trim();if(!n)return;const p=normPeople([{id:"p"+Date.now().toString(36),name:n}])[0];p.owner=false;p.color=PCOL[people.length%PCOL.length];people.push(p);savePeople();sel.push(p.id);wireWho(el,sel,onChange);onChange(sel);render()};
+      box.querySelector("button").onclick=add;inp.addEventListener("keydown",k=>{if(k.key==="Enter"){k.preventDefault();k.stopPropagation();add()}})}};
+}
+function clashText(pids,a,b,skip){
+  const out=[];pids.forEach(pid=>{const m=personDays(pid,skip);const hit=new Map();for(let d=a;d<=b;d=addDays(d,1))(m.get(d)||[]).forEach(x=>{const k=x.j.id;if(!hit.has(k))hit.set(k,{j:x.j,days:[]});hit.get(k).days.push(d)});
+    hit.forEach(({j,days})=>out.push(`⚠ ${esc(pById(pid).name)} is also on <b>${esc(j.title)}</b> ${days.length===1?"on "+fmt(days[0]):fmt(days[0])+" – "+fmt(days[days.length-1])}`))});
+  return out.join("<br>");
+}
+function openPeople(){
+  let list=people.map(p=>({...p}));
+  const row=(p,i)=>`<div class="pm-r${p.archived?" arch":""}" data-i="${i}"><button type="button" class="avb" data-col="${i}" title="Change colour">${avatar(p)}</button><input class="pn" value="${esc(p.name)}" aria-label="Name"><input class="pi" value="${esc(p.ini)}" maxlength="2" aria-label="Initials"><select class="pt" aria-label="Type">${Object.keys(PTYPE).map(k=>`<option value="${k}"${k===p.type?" selected":""}>${PTYPE[k]}</option>`).join("")}</select>${p.owner?`<span class="own">You</span>`:`<button type="button" class="small" data-arch="${i}">${p.archived?"Restore":"Hide"}</button>`}</div>`;
+  const f=modal(`<h2>People &amp; resources</h2><div class="sub" style="margin:0">Staff, subbies or equipment you put on visits. Hidden people drop out of the lists but stay on past visits.</div>
+    <div class="pm-l" id="pm-l"></div><div><button type="button" class="small" id="pm-add">+ Add person</button></div>
+    <div class="acts"><div></div><div><button type="button" id="pm-cancel">Cancel</button><button type="submit" class="primary">Save</button></div></div>`,"People");
+  const pull=()=>$("#pm-l").querySelectorAll(".pm-r").forEach(r=>{const p=list[+r.dataset.i];p.name=r.querySelector(".pn").value.trim()||p.name;p.ini=(r.querySelector(".pi").value.trim()||p.name[0]).slice(0,2).toUpperCase();p.type=r.querySelector(".pt").value});
+  const draw=()=>{$("#pm-l").innerHTML=list.map(row).join("")};
+  $("#pm-l").addEventListener("input",e=>{if(e.target.classList.contains("pn")){const r=e.target.closest(".pm-r"),pi=r.querySelector(".pi");if(!pi.dataset.touched)pi.value=(e.target.value.trim()[0]||"").toUpperCase()}if(e.target.classList.contains("pi"))e.target.dataset.touched="1"});
+  $("#pm-l").addEventListener("click",e=>{const c=e.target.closest("[data-col]");if(c){pull();const p=list[+c.dataset.col];p.color=PCOL[(PCOL.indexOf(p.color)+1)%PCOL.length];draw();return}
+    const a=e.target.closest("[data-arch]");if(a){pull();const p=list[+a.dataset.arch];p.archived=!p.archived;draw()}});
+  $("#pm-add").onclick=()=>{pull();list.push({id:"p"+Date.now().toString(36),name:"New person",ini:"N",color:PCOL[list.length%PCOL.length],type:"staff"});draw();const r=$("#pm-l").lastElementChild.querySelector(".pn");r.select();r.focus()};
+  $("#pm-cancel").onclick=closeModal;
+  f.addEventListener("submit",e=>{e.preventDefault();pull();people=normPeople(list);savePeople();closeModal();render();setStatus("People saved")});
+  draw();
 }
 function setStatus(t){$("#status").textContent=t}
 function save(job){
@@ -364,34 +458,45 @@ function render(){
   const lastEnd=jobs.reduce((m,j)=>j.end>m?j.end:m,TODAY);
   if(addDays(lastEnd,21)>endDate)endDate=addDays(lastEnd,21);
   const days=diff(start,endDate)+1,end=endDate;
-  document.querySelectorAll("#sortseg button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.sort===sortMode)));
+  document.querySelectorAll("#viewseg button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.view===view)));
+  $("#sortbtn").textContent=sortMode==="date"?"↕ Date":"↕ Manual";$("#sortbtn").hidden=view!=="jobs";
+  if(focus&&(!pById(focus)||pById(focus).archived))focus=null;
+  $("#chips").innerHTML=(multi()?activePeople().map(p=>view==="jobs"
+      ?`<button type="button" class="pchip nocb${focus===p.id?" on":""}" data-focus="${p.id}" aria-pressed="${focus===p.id}" title="${focus===p.id?"Show everyone":"Show "+esc(p.name)+"’s schedule"}">${avatar(p)}${esc(p.name)}</button>`
+      :`<button type="button" class="pchip" data-show="${p.id}" aria-pressed="${!hidden.has(p.id)}"><span class="cb">✓</span>${avatar(p)}${esc(p.name)}</button>`).join(""):"")+`<button type="button" class="pchip mgr" id="openPeople">${multi()?"People":"+ Add people"}</button>`;
   // summary
   // next 4 weeks from today, Mon–Fri only
   const n4=addDays(TODAY,27),booked=new Set();
-  live().forEach(j=>jobDays(j,"booked").forEach(d=>{if(d>=TODAY&&d<=n4)booked.add(d)}));
+  live().forEach(j=>j.visits.forEach(v=>{if(v.status!=="booked"||!visVisit(j,v))return;for(let d=v.start;d<=v.end;d=addDays(d,1))if(isWD(d)&&d>=TODAY&&d<=n4)booked.add(d)}));
   let wdView=0;for(let d=TODAY;d<=n4;d=addDays(d,1))if(isWD(d))wdView++;
+  const pBooked=pid=>{let n=0;personDays(pid).forEach((l,d)=>{if(isWD(d)&&d>=TODAY&&d<=n4&&l.some(x=>x.v.status==="booked"))n++});return n};
   const upcoming=live().filter(j=>j.visits.some(v=>v.end>=TODAY&&v.status!=="done")).length;
-  $("#summary").innerHTML=`<span>Next 4 weeks (Mon–Fri):</span><span>Booked <b>${booked.size} / ${wdView}</b> days</span><span>Free <b>${wdView-booked.size}</b></span><span>Active jobs <b>${upcoming}</b></span>${jobs.length>live().length?`<button type="button" class="linkbtn" id="openArch">Archived (${jobs.length-live().length})</button>`:""}`;
+  $("#summary").innerHTML=(view==="people"?`<span>Next 4 weeks (Mon–Fri) booked:</span>${activePeople().filter(p=>!hidden.has(p.id)).map(p=>`<span>${esc(p.name)} <b>${pBooked(p.id)} / ${wdView}</b></span>`).join("")}`
+    :focus?(()=>{const p=pById(focus),b=pBooked(focus),c=clashDays(focus).find(d=>d>=TODAY&&d<=n4);return `<span><b>${esc(p.name)}</b> · next 4 weeks (Mon–Fri):</span><span>Booked <b>${b} / ${wdView}</b></span><span>Free <b>${wdView-b}</b></span>${c?`<span class="unas-t">Clash ${fmt(c)}</span>`:""}`})():"")+`${jobs.length>live().length?`<button type="button" class="linkbtn" id="openArch">Archived (${jobs.length-live().length})</button>`:""}`;
   // coming up
   const lim=addDays(TODAY,14),soon=[];
   live().forEach(j=>j.events.forEach((e,ei)=>{if(e.date>=TODAY&&e.date<=lim&&e.status!=="done")soon.push({j,e,ei})}));
   soon.sort((a,b)=>a.e.date.localeCompare(b.e.date));
-  $("#soon").innerHTML=soon.length?soon.map(({j,e,ei})=>{const n=diff(TODAY,e.date);const w=n===0?"Today":n===1?"Tomorrow":fmt(e.date);return `<li><button data-item="${j.id}" data-k="e" data-i="${ei}"><span class="when${n<=1?" now":""}">${w}</span><span>${esc(e.label||"Notification")}${e.status==="tentative"?" (unconfirmed)":""}</span><span class="job">${esc(j.title)}</span></button></li>`}).join(""):`<li class="none">Nothing due. Click an empty day on a job’s line to add a delivery, inspection or other notification.</li>`;
+  $("#soon").innerHTML=soon.length?soon.map(({j,e,ei})=>{const n=diff(TODAY,e.date);const w=n===0?"Today":n===1?"Tomorrow":fmt(e.date);const dimS=focus&&!j.visits.some(v=>whoOf(j,v).includes(focus));return `<li><button data-item="${j.id}" data-k="e" data-i="${ei}"${dimS?' class="dim"':""}><span class="when${n<=1?" now":""}">${w}</span><span>${esc(e.label||"Notification")}${e.status==="tentative"?" (unconfirmed)":""}</span><span class="job">${esc(j.title)}</span></button></li>`}).join(""):`<li class="none">Nothing due. Click an empty day on a job’s line to add a delivery, inspection or other notification.</li>`;
 
   const list=sorted();
+  const onIt=(j,v)=>!focus||whoOf(j,v).includes(focus);
+  const badges=(j,v)=>multi()?`<span class="bd">${whoOf(j,v).map(id=>avatar(pById(id))).join("")}</span>`:"";
   const cells=()=>{let h="";for(let i=0;i<days;i++){const s=addDays(start,i);h+=`<div class="cell${isWD(s)?"":" we"}" data-d="${s}"></div>`}return h};
 
-  let html=`<div class="row head"><div class="name">Job</div><div class="days">`;
-  for(let i=0;i<days;i++){const s=addDays(start,i),d=fromISO(s),w=d.getUTCDay();const mo=w===1||(d.getUTCDate()===1&&isWD(s));html+=`<div class="dh${isWD(s)?"":" we"}${s===TODAY?" today":""}" data-d="${s}"><div class="mo">${mo?MON[d.getUTCMonth()]+(d.getUTCDate()<=7&&d.getUTCMonth()===0?" "+String(d.getUTCFullYear()).slice(2):""):""}</div><div class="dw">${isWD(s)?DOW[w].slice(0,2):DOW[w][0]}</div><div class="dn">${d.getUTCDate()}</div></div>`}
+  let html=`<div class="row head"><div class="name">${view==="people"?"Person":"Job"}</div><div class="days">`;
+  for(let i=0;i<days;i++){const s=addDays(start,i),d=fromISO(s),w=d.getUTCDay();const firstSoon=w===1&&[1,2,3,4].some(k=>fromISO(addDays(s,k)).getUTCDate()===1);const mo=(w===1&&!firstSoon)||(d.getUTCDate()===1&&isWD(s));html+=`<div class="dh${isWD(s)?"":" we"}${s===TODAY?" today":""}" data-d="${s}"><div class="mo">${mo?MON[d.getUTCMonth()]+(d.getUTCDate()<=7&&d.getUTCMonth()===0?" "+String(d.getUTCFullYear()).slice(2):""):""}</div><div class="dw">${isWD(s)?DOW[w].slice(0,2):DOW[w][0]}</div><div class="dn">${d.getUTCDate()}</div></div>`}
   html+=`</div></div>`;
-  list.forEach((j,idx)=>{
+  if(view==="people")html+=peopleRows(days,end,cells);
+  else list.forEach((j,idx)=>{
     const nv=j.visits.length,ne=j.events.length;
-    html+=`<div class="row" data-id="${j.id}"><div class="name"><span class="rank">${idx+1}</span><div class="nm" data-edit="${j.id}" tabindex="0" role="button" aria-label="${esc(j.title)}. Press to edit, hold to drag, or Alt plus arrow keys to move" title="Tap to edit · hold to drag"><div class="t"><span class="dot" style="background:var(--${j.color})"></span><span style="overflow:hidden;text-overflow:ellipsis">${esc(j.title)}</span>${j.example?'<span class="chip">Example</span>':""}</div><div class="s">${j.client?esc(j.client)+" · ":""}${sortMode==="date"?`<span class="next">${nextLabel(j)}</span> · `:""}${jobDays(j).size} work days${nv>1?" · "+nv+" visits":""}</div></div></div><div class="days">${cells()}`;
+    const unas=j.visits.some(v=>!whoOf(j,v).length&&v.end>=TODAY);
+    html+=`<div class="row${focus&&!j.visits.some(v=>onIt(j,v))?" dimrow":""}" data-id="${j.id}"><div class="name"><span class="rank">${idx+1}</span><div class="nm" data-edit="${j.id}" tabindex="0" role="button" aria-label="${esc(j.title)}. Press to edit, hold to drag, or Alt plus arrow keys to move" title="Tap to edit · hold to drag"><div class="t"><span class="dot" style="background:var(--${j.color})"></span><span style="overflow:hidden;text-overflow:ellipsis">${esc(j.title)}</span>${j.example?'<span class="chip">Example</span>':""}</div><div class="s">${unas?`<span class="unas-t">Unassigned</span> · `:""}${j.client?esc(j.client)+" · ":""}${sortMode==="date"?`<span class="next">${nextLabel(j)}</span> · `:""}${jobDays(j).size} work days${nv>1?" · "+nv+" visits":""}</div></div></div><div class="days">${cells()}`;
     j.visits.forEach((v,vi)=>{
       if(v.end<start||v.start>end)return;
       const a=Math.max(0,diff(start,v.start)),b=Math.min(days-1,diff(start,v.end));
       const lbl=v.label?(vi===0?v.label:v.label):(vi===0?j.title:"Visit "+(vi+1));
-      html+=`<div class="bar ${v.status==="tentative"?"tent":""} ${v.status==="done"?"done":""}" data-bar="${j.id}" data-v="${vi}" style="${pos(a,b)};background-color:var(--${j.color})" title="${esc(j.title)}${v.label?" — "+esc(v.label):""}: ${fmt(v.start)} – ${fmt(v.end)} · ${ST[v.status]}"><span class="h l" data-h="l"></span><span class="lbl">${esc(lbl)}</span><span class="h r" data-h="r"></span></div>`;
+      html+=`<div class="bar ${v.status==="tentative"?"tent":""} ${v.status==="done"?"done":""}${onIt(j,v)?"":" dim"}${whoOf(j,v).length?"":" unas"}" data-bar="${j.id}" data-v="${vi}" style="${pos(a,b)};background-color:var(--${j.color})" title="${esc(j.title)}${v.label?" — "+esc(v.label):""}: ${fmt(v.start)} – ${fmt(v.end)} · ${ST[v.status]}"><span class="h l" data-h="l"></span><span class="lbl">${esc(lbl)}</span>${badges(j,v)}<span class="h r" data-h="r"></span></div>`;
     });
     j.events.forEach((e,ei)=>{
       if(e.date<start||e.date>end)return;
@@ -400,7 +505,8 @@ function render(){
     });
     html+=`</div></div>`;
   });
-  html+=`<div class="row addrow"><div class="name" data-new="1" tabindex="0" role="button">+ New job</div><div class="days">${cells()}</div></div>`;
+  html+=view==="people"?`<div class="row addrow"><div class="name" data-addp="1" tabindex="0" role="button">+ Person</div><div class="days"></div></div>`
+    :`<div class="row addrow"><div class="name" data-new="1" tabindex="0" role="button">+ New job</div><div class="days">${cells()}</div></div>`;
   const ti=diff(start,TODAY);
   if(ti>=0&&ti<days)html+=`<div class="todayline" style="left:calc(var(--namew) + ${cx(0,ti)} + ${colW(ti)}/2 - 1px)"></div>`;
   const board=$("#board"),sl=board.scrollLeft;
@@ -408,6 +514,32 @@ function render(){
   board.scrollLeft=sl;
 }
 
+// People view: one row per person; overlapping visits stack in lanes; clashes get a red outline
+function peopleRows(days,end,cells){
+  const n4=addDays(TODAY,27);let html="";
+  const rows=activePeople().filter(p=>!hidden.has(p.id)).map(p=>({p,items:[]}));
+  const un={p:null,items:[]};
+  live().forEach(j=>j.visits.forEach((v,vi)=>{if(v.end<start||v.start>end)return;const w=whoOf(j,v);
+    if(!w.length){un.items.push({j,v,vi});return}rows.forEach(r=>{if(w.includes(r.p.id))r.items.push({j,v,vi})})}));
+  if(un.items.length)rows.push(un);
+  rows.forEach(({p,items})=>{
+    items.sort((a,b)=>a.v.start.localeCompare(b.v.start));const lanes=[];
+    items.forEach(it=>{let l=0;while(lanes[l]&&lanes[l]>=it.v.start)l++;lanes[l]=it.v.end;it.lane=l});
+    const h=Math.max(36,10+Math.max(1,lanes.length)*21);
+    let free=0,clash=[];if(p){const m=personDays(p.id);for(let d=TODAY;d<=n4;d=addDays(d,1))if(isWD(d)&&!(m.get(d)||[]).length)free++;clash=clashDays(p.id)}
+    const nextClash=clash.find(d=>d>=TODAY);
+    const sub=p?(nextClash?`<span class="bad">Clash ${fmt(nextClash)}</span>`:`${free} free day${free===1?"":"s"}`)+(p.type!=="staff"?` · ${PTYPE[p.type]}`:""):"Nobody assigned";
+    html+=`<div class="row prow" ${p?`data-pid="${p.id}"`:""} style="height:${h}px"><div class="name"><div class="nm" ${p?`data-editp="${p.id}" tabindex="0" role="button" title="Edit people"`:""}><div class="t">${p?avatar(p):""}<span style="overflow:hidden;text-overflow:ellipsis">${p?esc(p.name):"Unassigned"}</span></div><div class="s">${sub}</div></div></div><div class="days">${cells()}`;
+    items.forEach(({j,v,vi,lane})=>{const a=Math.max(0,diff(start,v.start)),b=Math.min(days-1,diff(start,v.end));
+      html+=`<div class="bar pv ${v.status==="tentative"?"tent":""} ${v.status==="done"?"done":""}${p?"":" unas"}" data-bar="${j.id}" data-v="${vi}" style="${pos(a,b)};top:${6+lane*21}px;background-color:var(--${j.color})" title="${esc(j.title)}${v.label?" — "+esc(v.label):""}: ${fmt(v.start)} – ${fmt(v.end)}"><span class="h l" data-h="l"></span><span class="lbl">${esc(j.title)}${v.label?" · "+esc(v.label):""}</span><span class="h r" data-h="r"></span></div>`});
+    // red outline around each run of clash days
+    for(let k=0;k<clash.length;){const s0=clash[k];let e=s0;k++;while(k<clash.length&&clash[k]===addDays(e,1)){e=clash[k];k++}
+      if(e<start||s0>end)continue;const a=Math.max(0,diff(start,s0)),b=Math.min(days-1,diff(start,e));html+=`<div class="clash" style="${pos(a,b)}"></div>`}
+    html+=`</div></div>`;
+  });
+  if(!rows.length)html+=`<div class="row"><div class="name"><div class="s">Everyone is hidden. Tick someone above.</div></div><div class="days">${cells()}</div></div>`;
+  return html;
+}
 function closeModal(){$("#modal").innerHTML=""}
 function modal(inner,label){
   $("#modal").innerHTML=`<div class="scrim" id="scrim"><form class="dlg" id="frm" aria-label="${label}">${inner}</form></div>`;
@@ -443,10 +575,14 @@ function editItem(job,k,i){
     ${isV?`<div class="f"><label>Dates</label><input type="hidden" id="i-s" value="${it.start}"><input type="hidden" id="i-e" value="${it.end}"><button type="button" class="dr" id="i-dr"><span>${rangeText(it.start,it.end)}</span><span class="wdn">${jobDays({visits:[it]}).size} work days</span></button></div>`
          :`<div class="f"><label for="i-d">Date</label><input type="date" id="i-d" value="${it.date}" required></div>`}
     <div class="f"><label for="i-l">Label</label><input id="i-l" value="${esc(it.label)}" placeholder="${isV?"e.g. Fix-out":"e.g. Cabinets delivered"}"></div>
+    ${isV?`<div class="f"><label>Who’s on it</label><div class="who" id="i-who"></div><div class="warn" id="i-warn" hidden></div></div>`:""}
     <div class="f"><label>Status</label><div class="stat" id="i-st">${Object.keys(names).map(s=>`<button type="button" data-st="${s}" aria-pressed="${s===st}">${names[s].split(" /")[0]}</button>`).join("")}</div></div>
     <div class="acts"><div><button type="button" class="danger" id="i-del">Delete</button></div><div><button type="button" id="i-job">Edit job</button><button type="button" id="i-cancel">Cancel</button><button type="submit" class="primary">Save</button></div></div>`,isV?"Edit visit":"Edit notification");
-  $("#i-st").onclick=e=>{const b=e.target.closest("[data-st]");if(!b)return;st=b.dataset.st;$("#i-st").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",String(x===b)))};
-  if(isV)$("#i-dr").onclick=()=>pickRange($("#i-s").value,$("#i-e").value,(a,b)=>{$("#i-s").value=a;$("#i-e").value=b;$("#i-dr").innerHTML=`<span>${rangeText(a,b)}</span><span class="wdn">${jobDays({visits:[{start:a,end:b}]}).size} work days</span>`});
+  $("#i-st").onclick=e=>{const b=e.target.closest("[data-st]");if(!b)return;st=b.dataset.st;$("#i-st").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",String(x===b)));warnUpd()};
+  let who=isV?whoOf(job,it).slice():[],whoTouched=false;
+  const warnUpd=()=>{if(!isV)return;const t=st==="done"?"":clashText(who,$("#i-s").value,$("#i-e").value,{j:job.id,vi:i});const w=$("#i-warn");w.innerHTML=t;w.hidden=!t};
+  if(isV){wireWho($("#i-who"),who,s=>{who=s;whoTouched=true;warnUpd()});warnUpd()}
+  if(isV)$("#i-dr").onclick=()=>pickRange($("#i-s").value,$("#i-e").value,(a,b)=>{$("#i-s").value=a;$("#i-e").value=b;$("#i-dr").innerHTML=`<span>${rangeText(a,b)}</span><span class="wdn">${jobDays({visits:[{start:a,end:b}]}).size} work days</span>`;warnUpd()});
   $("#i-cancel").onclick=closeModal;
   $("#i-job").onclick=()=>{closeModal();openForm(job)};
   let armed=false;const del=$("#i-del");
@@ -455,7 +591,7 @@ function editItem(job,k,i){
     const j=structuredClone(job);(isV?j.visits:j.events).splice(i,1);commit(j,false);closeModal();render();setStatus("Deleted")};
   f.addEventListener("submit",e=>{e.preventDefault();const j=structuredClone(job);const t=(isV?j.visits:j.events)[i];
     if(isV){const a=$("#i-s").value,b=$("#i-e").value;if(!a||!b||b<a)return;t.start=a;t.end=b}else{if(!$("#i-d").value)return;t.date=$("#i-d").value}
-    t.label=$("#i-l").value.trim()||(isV?"":"Notification");t.status=st;commit(j,false);closeModal();render();setStatus("Saved")});
+    t.label=$("#i-l").value.trim()||(isV?"":"Notification");t.status=st;if(isV&&whoTouched)t.who=who.slice();commit(j,false);closeModal();render();setStatus("Saved")});
   $("#i-l").focus();
 }
 
@@ -501,19 +637,20 @@ const rangeText=(a,b)=>a===b?fmt(a):fmt(a)+" – "+fmt(b);
 function openForm(job,preset){
   const isNew=!job;
   const j=job?structuredClone(job):{id:newId(),title:"",client:"",color:COLORS[jobs.length%COLORS.length],notes:"",visits:[{start:preset||TODAY,end:addDays(preset||TODAY,4),label:"",status:"booked"}],events:[]};
-  const vRow=(v,i)=>`<div class="lrow" data-i="${i}"><input type="hidden" class="vs" value="${v.start}"><input type="hidden" class="ve" value="${v.end}"><button type="button" class="dr" data-pick="${i}" aria-label="Visit ${i+1} dates: ${rangeText(v.start,v.end)}. Change"><span>${rangeText(v.start,v.end)}</span><span class="wdn">${jobDays({visits:[v]}).size}d</span></button><input class="vl" aria-label="Visit ${i+1} label" placeholder="${i===0?"e.g. Frame & sheet":"e.g. Fix-out"}" value="${esc(v.label)}"><select class="vst" aria-label="Visit ${i+1} status">${stOpts(v.status)}</select><button type="button" class="x" data-rmv="${i}" aria-label="Remove visit ${i+1}">✕</button></div>`;
+  const vRow=(v,i)=>`<div class="lrow" data-i="${i}"${Array.isArray(v.who)?` data-who='${esc(JSON.stringify(v.who))}'`:""}><input type="hidden" class="vs" value="${v.start}"><input type="hidden" class="ve" value="${v.end}"><button type="button" class="dr" data-pick="${i}" aria-label="Visit ${i+1} dates: ${rangeText(v.start,v.end)}. Change"><span>${rangeText(v.start,v.end)}</span><span class="wdn">${jobDays({visits:[v]}).size}d</span></button><input class="vl" aria-label="Visit ${i+1} label" placeholder="${i===0?"e.g. Frame & sheet":"e.g. Fix-out"}" value="${esc(v.label)}"><select class="vst" aria-label="Visit ${i+1} status">${stOpts(v.status)}</select><button type="button" class="x" data-rmv="${i}" aria-label="Remove visit ${i+1}">✕</button></div>`;
   const eRow=(e,i)=>`<div class="lrow ev" data-i="${i}"><input type="date" class="ed" aria-label="Notification ${i+1} date" value="${e.date}" required><input class="el" aria-label="Notification ${i+1} text" placeholder="e.g. Cabinets delivered" value="${esc(e.label)}"><select class="est" aria-label="Notification ${i+1} status">${stOpts(e.status,EST)}</select><button type="button" class="x" data-rme="${i}" aria-label="Remove notification ${i+1}">✕</button></div>`;
   const f=modal(`<h2>${isNew?"Add job":"Edit job"}</h2>
     <div class="f"><label for="f-title">Job</label><input id="f-title" required placeholder="e.g. Deck & pergola" value="${esc(j.title)}"></div>
     <div class="f"><label for="f-client">Client / site</label><input id="f-client" placeholder="e.g. Smith, Paddington" value="${esc(j.client)}"></div>
     <div class="f"><div class="lhead"><label>Visits on site</label><button type="button" class="small" id="add-v">+ Add visit</button></div><div class="list" id="vlist"></div><div class="wd" id="f-wd"></div></div>
     <div class="f"><div class="lhead"><label>Notifications</label><button type="button" class="small" id="add-e">+ Add notification</button></div><div class="list" id="elist"></div></div>
+    <div class="f"><label>Usual crew</label><div class="who" id="f-crew"></div><div class="wd">Visits use this crew unless you pick people on the visit itself.</div></div>
     <div class="f"><label>Colour</label><div class="colors" id="f-colors">${COLORS.map(c=>`<button type="button" data-c="${c}" aria-label="Colour ${c.slice(1)}" aria-pressed="${c===j.color}" style="background:var(--${c})"></button>`).join("")}</div></div>
     <div class="f"><label for="f-notes">Notes</label><textarea id="f-notes" placeholder="Materials, access, crew…">${esc(j.notes)}</textarea></div>
     <div class="acts"><div>${isNew?"":`<button type="button" id="f-arch">Archive job</button>`}</div><div><button type="button" id="f-cancel">Cancel</button><button class="primary" type="submit">${isNew?"Add job":"Save"}</button></div></div>`,isNew?"Add job":"Edit job");
     // read inputs back into j
   const pull=()=>{
-    j.visits=[...document.querySelectorAll("#vlist .lrow")].map(r=>({start:r.querySelector(".vs").value,end:r.querySelector(".ve").value,label:r.querySelector(".vl").value.trim(),status:r.querySelector(".vst").value}));
+    j.visits=[...document.querySelectorAll("#vlist .lrow")].map(r=>({start:r.querySelector(".vs").value,end:r.querySelector(".ve").value,label:r.querySelector(".vl").value.trim(),status:r.querySelector(".vst").value,...(r.dataset.who?{who:JSON.parse(r.dataset.who)}:{})}));
     j.events=[...document.querySelectorAll("#elist .lrow")].map(r=>({date:r.querySelector(".ed").value,label:r.querySelector(".el").value.trim(),status:r.querySelector(".est").value}));
   };
   const draw=()=>{
@@ -533,6 +670,8 @@ function openForm(job,preset){
   $("#add-v").onclick=()=>{pull();const last=j.visits[j.visits.length-1];const s=last&&last.end?addDays(last.end,7):TODAY;pickRange(s,null,(a,b)=>{pull();j.visits.push({start:a,end:b,label:"",status:"booked"});draw()})};
   $("#add-e").onclick=()=>{pull();j.events.push({date:(j.visits[0]&&j.visits[0].start)||TODAY,label:"",status:"booked"});draw();document.querySelector("#elist .lrow:last-child .el").focus()};
   $("#f-colors").addEventListener("click",e=>{const b=e.target.closest("[data-c]");if(!b)return;j.color=b.dataset.c;document.querySelectorAll("#f-colors button").forEach(x=>x.setAttribute("aria-pressed",String(x===b)))});
+  let crew=(Array.isArray(j.crew)?j.crew:[owner().id]).filter(id=>pById(id)),crewTouched=false;
+  wireWho($("#f-crew"),crew,s=>{crew=s;crewTouched=true});
   $("#f-cancel").onclick=closeModal;
   let armed=false;
   if(!isNew)$("#f-arch").onclick=()=>{closeModal();archive(j.id,true)};
@@ -540,6 +679,7 @@ function openForm(job,preset){
     if(!j.visits.length||!j.visits.every(v=>v.start&&v.end&&v.end>=v.start)){wd();return}
     j.events=j.events.filter(x=>x.date).map(x=>({date:x.date,label:x.label||"Notification",status:x.status}));
     Object.assign(j,{title:$("#f-title").value.trim()||"Untitled job",client:$("#f-client").value.trim(),notes:$("#f-notes").value.trim()});
+    if(crewTouched)j.crew=crew.slice();
     commit(j,isNew);closeModal();
     if(ensureRange(j.start,j.end)){render();goTo(j.start,true)}
     render();
@@ -555,13 +695,13 @@ const board=$("#board");
 // zoom: two-finger pinch on phones, Ctrl/⌘ + scroll or trackpad pinch on desktop.
 // Scales the day columns around the point between your fingers; remembered on this device.
 let zoom=Math.min(2.5,Math.max(.5,+ls.get("ss.zoom")||1)),pinch=null,ztipT=null;
-function baseW(){const cs=getComputedStyle(document.documentElement);return [parseFloat(cs.getPropertyValue("--dayw")),parseFloat(cs.getPropertyValue("--wew"))]}
+function baseW(){const cs=getComputedStyle(document.documentElement);return [parseFloat(cs.getPropertyValue("--dayw")),parseFloat(cs.getPropertyValue("--wew")),parseFloat(cs.getPropertyValue("--rowh"))]}
 function applyZoom(z,cxClient){
-  z=Math.min(2.5,Math.max(.5,z));const b=board,[dw,ww]=baseW();
+  z=Math.min(2.5,Math.max(.5,z));const b=board,[dw,ww,rh]=baseW();
   const nameW=b.querySelector(".row.head .name")?.getBoundingClientRect().width||0;
   const px=cxClient==null?nameW:cxClient-b.getBoundingClientRect().left;
   const content=b.scrollLeft+px-nameW,ratio=z/zoom;
-  zoom=z;b.style.setProperty("--dayw",(dw*z).toFixed(2)+"px");b.style.setProperty("--wew",(ww*z).toFixed(2)+"px");
+  zoom=z;b.style.setProperty("--dayw",(dw*z).toFixed(2)+"px");b.style.setProperty("--wew",(ww*z).toFixed(2)+"px");b.style.setProperty("--rowh",(rh*Math.max(.85,Math.sqrt(z))).toFixed(1)+"px");
   b.classList.toggle("zs",z<.8);
   b.scrollLeft=Math.max(0,content*ratio-(px-nameW));
   ls.set("ss.zoom",+z.toFixed(2));
@@ -588,12 +728,15 @@ document.addEventListener("click",e=>{
   const it=e.target.closest("[data-item]");if(it){editItem(byId(it.dataset.item),it.dataset.k,+it.dataset.i);return}
   const ed=e.target.closest("[data-edit]");if(ed){openForm(byId(ed.dataset.edit));return}
   if(e.target.closest("[data-new]")){openForm();return}
+  const fc=e.target.closest("[data-focus]");if(fc){const id=fc.dataset.focus;focus=focus===id?null:id;render();setStatus(focus?`Showing ${pById(focus).name}’s schedule. Tap their name again for everyone.`:"Showing everyone");return}
+  const sh=e.target.closest("[data-show]");if(sh){const id=sh.dataset.show;hidden.has(id)?hidden.delete(id):hidden.add(id);ls.set("ss.hidden",[...hidden]);render();return}
+  if(e.target.closest("#openPeople,[data-editp],[data-addp]")){openPeople();return}
   const ac=e.target.closest(".addrow .cell");if(ac){openForm(null,ac.dataset.d);return}
   const c=e.target.closest(".row[data-id] .cell");if(c){quickAdd(byId(c.closest(".row").dataset.id),c.dataset.d)}
 });
 board.addEventListener("keydown",e=>{
   const g=e.target.closest("[data-edit]");
-  if(g&&e.altKey&&(e.key==="ArrowUp"||e.key==="ArrowDown")){e.preventDefault();const id=g.dataset.edit;const l=sorted().map(j=>j.id);const i=l.indexOf(id);moveTo(id,i+(e.key==="ArrowUp"?-1:1));const ng=board.querySelector(`[data-edit="${id}"]`);if(ng)ng.focus();return}if((e.key==="Enter"||e.key===" ")&&e.target.matches("[data-edit],[data-new]")){e.preventDefault();e.target.click()}});
+  if(g&&e.altKey&&(e.key==="ArrowUp"||e.key==="ArrowDown")){e.preventDefault();const id=g.dataset.edit;const l=sorted().map(j=>j.id);const i=l.indexOf(id);moveTo(id,i+(e.key==="ArrowUp"?-1:1));const ng=board.querySelector(`[data-edit="${id}"]`);if(ng)ng.focus();return}if((e.key==="Enter"||e.key===" ")&&e.target.matches("[data-edit],[data-new],[data-editp],[data-addp]")){e.preventDefault();e.target.click()}});
 let mdrag=null;
 board.addEventListener("pointerdown",e=>{
   const m=e.target.closest("[data-mk]");if(!m||e.button>0)return;
@@ -686,30 +829,35 @@ $("#today").onclick=scrollToToday;
 $("#jump").addEventListener("change",e=>{const d=e.target.value;if(!d)return;if(ensureRange(addDays(d,-1),d))render();goTo(addDays(d,-1),true);e.target.blur()});
 $("#add").onclick=()=>openForm();
 document.addEventListener("click",e=>{if(e.target.closest("#openArch"))openArchive()});
-document.querySelectorAll("#sortseg button").forEach(b=>b.onclick=()=>{sortMode=b.dataset.sort;render()});
+$("#sortbtn").onclick=()=>{sortMode=sortMode==="date"?"manual":"date";render()};
+document.querySelectorAll("#viewseg button").forEach(b=>b.onclick=()=>{view=b.dataset.view;ls.set("ss.view",view);render()});
 
+people=normPeople(ls.get("ss.people"));
 // test site: sample jobs built around today's date
 function sampleJobs(){
   const d=n=>addDays(TODAY,n),m=mondayOf(TODAY);
   const w=(wk,day)=>addDays(m,wk*7+day);
   return [
     {id:"s1",title:"Kitchen fit-out",client:"Example client",color:"c2",order:0,notes:"Sample job",
-     visits:[{start:w(0,1),end:w(0,3),label:"Carcasses",status:"booked"},{start:w(1,2),end:w(1,4),label:"Doors & fit-off",status:"booked"}],
+     visits:[{start:w(0,1),end:w(0,3),label:"Carcasses",status:"booked",who:["p_me","s_ben"]},{start:w(1,2),end:w(1,4),label:"Doors & fit-off",status:"booked",who:["s_ben"]}],
      events:[{date:w(0,0),label:"Cabinets delivered",status:"booked"},{date:w(1,1),label:"Benchtop template",status:"tentative"}]},
     {id:"s2",title:"Deck & stairs",client:"Example client",color:"c1",order:1,notes:"Sample job",
-     visits:[{start:w(1,0),end:w(1,4),label:"",status:"tentative"}],events:[{date:w(0,4),label:"Timber delivery",status:"booked"}]},
+     visits:[{start:w(0,3),end:w(0,4),label:"Footings",status:"booked",who:["s_ben"]},{start:w(1,0),end:w(1,4),label:"",status:"tentative"}],events:[{date:w(0,4),label:"Timber delivery",status:"booked"}]},
     {id:"s3",title:"Laundry",client:"",color:"c3",order:2,notes:"Sample job",
-     visits:[{start:w(2,0),end:w(2,2),label:"",status:"booked"}],events:[]},
+     visits:[{start:w(2,0),end:w(2,2),label:"",status:"booked"},{start:w(2,3),end:w(2,3),label:"Splashback tiles",status:"booked",who:["s_mike"]}],events:[]},
     {id:"s4",title:"Wardrobes",client:"",color:"c4",order:3,notes:"Sample job",
-     visits:[{start:w(-1,1),end:w(-1,3),label:"Install",status:"done"},{start:w(3,1),end:w(3,1),label:"Defects",status:"booked"}],events:[]},
+     visits:[{start:w(-1,1),end:w(-1,3),label:"Install",status:"done"},{start:w(0,4),end:w(1,0),label:"Defects",status:"booked",who:[]}],events:[]},
     {id:"s5",title:"Annual leave",client:"",color:"c6",order:4,notes:"Sample job",
      visits:[{start:w(4,0),end:w(4,4),label:"",status:"booked"}],events:[]}
   ];
 }
-$("#loadSample").onclick=()=>{const ids=new Set(jobs.map(j=>j.id));sampleJobs().forEach(j=>{if(!ids.has(j.id))jobs.push(norm(j))});ls.set("ss.jobs",jobs);render();setStatus("Sample jobs loaded")};
+$("#loadSample").onclick=()=>{
+  [{id:"s_ben",name:"Ben",ini:"B",color:"#C2531B",type:"staff"},{id:"s_mike",name:"Mike",ini:"M",color:"#2C6E8F",type:"sub"}].forEach(sp=>{if(!pById(sp.id))people.push(sp)});
+  if(owner().id==="p_me"&&owner().name==="Me"){owner().name="Zac";owner().ini="Z"}people=normPeople(people);savePeople();
+  const ids=new Set(jobs.map(j=>j.id));sampleJobs().forEach(j=>{if(!ids.has(j.id))jobs.push(norm(j))});ls.set("ss.jobs",jobs);render();setStatus("Sample jobs loaded")};
 let clearArmed=false;
 $("#clearAll").onclick=e=>{if(!clearArmed){clearArmed=true;e.target.textContent="Tap again to clear";setTimeout(()=>{clearArmed=false;e.target.textContent="Clear all"},3000);return}
-  jobs=[];ls.set("ss.jobs",jobs);render();clearArmed=false;e.target.textContent="Clear all";setStatus("All test jobs cleared")};
+  jobs=[];ls.set("ss.jobs",jobs);people=normPeople([]);savePeople();hidden.clear();ls.set("ss.hidden",[]);render();clearArmed=false;e.target.textContent="Clear all";setStatus("All test jobs cleared")};
 
 // data
 jobs=(ls.get("ss.jobs")||[]).map(norm);render();scrollToToday();
@@ -718,7 +866,7 @@ jobs=(ls.get("ss.jobs")||[]).map(norm);render();scrollToToday();
   try{if(window.claude&&window.claude.use)db=await window.claude.use("db")}catch(e){db=null}
   if(!db){setStatus("Saved in this browser only");return}
   col=db.collection("jobs");
-  col.onSnapshot(snap=>{if(drag||rdrag||mdrag)return;jobs=snap.docs.map(d=>norm({id:d.id,...d.data()}));render();setStatus("Synced")},
+  col.onSnapshot(snap=>{if(drag||rdrag||mdrag)return;ingest(snap.docs.map(d=>({id:d.id,...d.data()})));render();setStatus("Synced")},
     err=>setStatus("Couldn't load saved jobs: "+(err&&err.message||"reload to retry")));
 })();
 })();
