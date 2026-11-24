@@ -20,6 +20,12 @@ Done so far:
 - **Clash warning** in the visit editor when someone is already booked elsewhere on those days.
 - **Unassigned visits** get a red box, and the job is marked "Unassigned".
 - Pinch zoom also makes rows a little taller (about √zoom).
+- **Settings** (⋯ menu): business name (default "Evolv Projects", used on printouts), job number prefix and next number.
+- **Job numbers**: new jobs fill in prefix + next number (for example "E-repair 468"), which can be changed. Saving a higher number moves the counter on, and you get a warning (not a block) if a ref is already used. The ref shows on the chart, in editors, the archive and "Coming up".
+- **More job details**: job address (with a Map link), site contact name and number (with a Call link), and Job details (the old Notes). The visit editor shows the address and contact too.
+- **Print 2-week schedule (PDF)** from the ⋯ menu: a chart page for Monday this week + 13 days (weekends narrow), then job sheets with address, contact, client, details, visits and deliveries. With a person selected, it prints just their schedule.
+- **Desktop**: the mouse wheel scrolls sideways over the days and up/down over the job names; drag an empty square to move around (a click still adds).
+- The ⋯ menu also has People, Archived jobs, and Sort (the sort button moves there on phones).
 - Fixes: month labels overlapped when the 1st fell on a weekend or midweek; the Cloudflare build script works with the current source again.
 
 Still planned: resizing visits on a phone, email notifications.

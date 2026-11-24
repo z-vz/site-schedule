@@ -32,14 +32,14 @@ function sampleJobs(){
   const d=n=>addDays(TODAY,n),m=mondayOf(TODAY);
   const w=(wk,day)=>addDays(m,wk*7+day);
   return [
-    {id:"s1",title:"Kitchen fit-out",client:"Example client",color:"c2",order:0,notes:"Sample job",
+    {id:"s1",ref:"E-repair 465",title:"Kitchen fit-out",client:"Example client",address:"12 Example St, Paddington QLD",contactName:"Sarah (owner)",contactPhone:"0400 000 001",color:"c2",order:0,notes:"Sample job. Check access via side gate; materials on site Monday.",
      visits:[{start:w(0,1),end:w(0,3),label:"Carcasses",status:"booked",who:["p_me","s_ben"]},{start:w(1,2),end:w(1,4),label:"Doors & fit-off",status:"booked",who:["s_ben"]}],
      events:[{date:w(0,0),label:"Cabinets delivered",status:"booked"},{date:w(1,1),label:"Benchtop template",status:"tentative"}]},
-    {id:"s2",title:"Deck & stairs",client:"Example client",color:"c1",order:1,notes:"Sample job",
+    {id:"s2",ref:"E-repair 466",title:"Deck & stairs",client:"Example client",address:"8 Sample Rd, Ashgrove QLD",contactName:"Tom",contactPhone:"0400 000 002",color:"c1",order:1,notes:"Sample job",
      visits:[{start:w(0,3),end:w(0,4),label:"Footings",status:"booked",who:["s_ben"]},{start:w(1,0),end:w(1,4),label:"",status:"tentative"}],events:[{date:w(0,4),label:"Timber delivery",status:"booked"}]},
-    {id:"s3",title:"Laundry",client:"",color:"c3",order:2,notes:"Sample job",
+    {id:"s3",ref:"E-repair 467",title:"Laundry",address:"3 Demo Ln, Red Hill QLD",client:"",color:"c3",order:2,notes:"Sample job",
      visits:[{start:w(2,0),end:w(2,2),label:"",status:"booked"},{start:w(2,3),end:w(2,3),label:"Splashback tiles",status:"booked",who:["s_mike"]}],events:[]},
-    {id:"s4",title:"Wardrobes",client:"",color:"c4",order:3,notes:"Sample job",
+    {id:"s4",ref:"E-repair 462",title:"Wardrobes",address:"21 Test Ave, Bardon QLD",contactName:"Priya",contactPhone:"0400 000 004",client:"",color:"c4",order:3,notes:"Sample job",
      visits:[{start:w(-1,1),end:w(-1,3),label:"Install",status:"done"},{start:w(0,4),end:w(1,0),label:"Defects",status:"booked",who:[]}],events:[]},
     {id:"s5",title:"Annual leave",client:"",color:"c6",order:4,notes:"Sample job",
      visits:[{start:w(4,0),end:w(4,4),label:"",status:"booked"}],events:[]}
@@ -47,11 +47,11 @@ function sampleJobs(){
 }
 $("#loadSample").onclick=()=>{
   [{id:"s_ben",name:"Ben",ini:"B",color:"#C2531B",type:"staff"},{id:"s_mike",name:"Mike",ini:"M",color:"#2C6E8F",type:"sub"}].forEach(sp=>{if(!pById(sp.id))people.push(sp)});
-  if(owner().id==="p_me"&&owner().name==="Me"){owner().name="Zac";owner().ini="Z"}people=normPeople(people);savePeople();
+  if(owner().id==="p_me"&&owner().name==="Me"){owner().name="Zac";owner().ini="Z"}people=normPeople(people);savePeople();if(!settings.prefix){settings=normSettings({...settings,prefix:"E-repair ",next:468});saveSettings()}
   const ids=new Set(jobs.map(j=>j.id));sampleJobs().forEach(j=>{if(!ids.has(j.id))jobs.push(norm(j))});ls.set("ss.jobs",jobs);render();setStatus("Sample jobs loaded")};
 let clearArmed=false;
 $("#clearAll").onclick=e=>{if(!clearArmed){clearArmed=true;e.target.textContent="Tap again to clear";setTimeout(()=>{clearArmed=false;e.target.textContent="Clear all"},3000);return}
-  jobs=[];ls.set("ss.jobs",jobs);people=normPeople([]);savePeople();hidden.clear();ls.set("ss.hidden",[]);render();clearArmed=false;e.target.textContent="Clear all";setStatus("All test jobs cleared")};
+  jobs=[];ls.set("ss.jobs",jobs);people=normPeople([]);savePeople();settings=normSettings(null);saveSettings();hidden.clear();ls.set("ss.hidden",[]);render();clearArmed=false;e.target.textContent="Clear all";setStatus("All test jobs cleared")};
 
 // data
 ''')

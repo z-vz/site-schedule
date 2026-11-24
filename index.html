@@ -89,6 +89,20 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
 .bar.unas{box-shadow:0 0 0 2px var(--panel),0 0 0 4px var(--c5)}
 .s .unas-t{color:var(--c5);font-weight:600}
 .soon li button.dim{opacity:.4}
+.ref-s{display:none}
+@media (max-width:640px){.ref-t{display:none}.ref-s{display:inline;font-size:1em;margin:0}}
+.ref{font-family:var(--mono);font-size:.82em;color:var(--muted);font-weight:500;margin-right:4px;white-space:nowrap}
+.more{position:relative}
+.menu{position:absolute;right:0;top:calc(100% + 4px);z-index:40;background:var(--panel);border:1px solid var(--line-strong);border-radius:8px;box-shadow:0 10px 30px rgba(0,0,0,.18);padding:4px;display:grid;min-width:220px}
+.menu button{border:0;text-align:left;padding:9px 12px;border-radius:5px;background:transparent;font-size:14px}
+.menu button:hover{background:var(--bg)}
+.menu hr{border:0;border-top:1px solid var(--line);margin:4px 0}
+.fl{display:flex;gap:8px;align-items:center}.fl input{flex:1}
+.fl a{font-size:12.5px;color:var(--focus);white-space:nowrap}
+.info{font-size:13px;color:var(--muted);display:grid;gap:2px}
+.info a{color:var(--focus)}
+.dupwarn{font-size:12px;color:var(--c5)}
+.board.panning,.board.panning *{cursor:grabbing!important}
 .pchip.mgr{padding:3px 10px;border-style:dashed;color:var(--muted)}
 .av{width:18px;height:18px;border-radius:50%;color:#fff;font-size:9.5px;font-weight:700;display:inline-grid;place-items:center;flex:0 0 auto;line-height:1;letter-spacing:0}
 .bar .bd{display:flex;gap:1px;flex:0 0 auto;padding-left:3px;pointer-events:none}
@@ -201,7 +215,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
 .lrow .x{padding:6px 10px;color:var(--muted)}
 .lhead{display:flex;justify-content:space-between;align-items:center}
 .small{padding:4px 9px;font-size:13px}
-@media (max-width:520px){.lrow{grid-template-columns:1fr 1fr auto}.lrow .dr{grid-column:1/-1}.lrow input.vl{grid-column:1/3}.lrow.ev{grid-template-columns:1fr 1fr auto}.lrow.ev input.el{grid-column:1/3}}
+@media (max-width:520px){.lrow{grid-template-columns:1fr 7em auto}.lrow .dr{grid-column:1/-1}.lrow.ev{grid-template-columns:1fr 1fr auto}.lrow.ev input.el{grid-column:1/3}.lrow.ev select{grid-column:1/3}}
 /* dialog */
 .scrim{position:fixed;inset:0;background:rgba(10,14,12,.45);display:grid;place-items:center;padding:16px;z-index:50}
 .dlg{background:var(--panel);color:var(--ink);border-radius:10px;width:min(580px,100%);max-height:calc(100vh - 32px);overflow:auto;padding:18px;display:grid;gap:12px;box-shadow:0 20px 50px rgba(0,0,0,.3)}
@@ -229,6 +243,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
   .tools button,.seg button,.jump{padding:5px 8px;font-size:13px}
   .jump .jl{display:none}
   #add .lg{display:none}
+  #sortbtn{display:none}
   .tools{flex-wrap:nowrap}
   #add{margin-left:auto}
   .summary{font-size:12px;gap:0 10px}
@@ -269,7 +284,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
   <header>
     <div>
       <h1>Site Schedule</h1>
-      <div class="sub">Plan jobs across the weeks ahead. Scroll sideways through time, or use Go to date. Hold a job name and drag to set priority. Switch to People to see who is on what. Drag a bar to move it, drag its ends to change dates. Click an empty day on a job’s line to add another visit or a notification. Click a bar or ◆ to set its status. Pinch (or Ctrl + scroll) to zoom.</div>
+      <div class="sub">Plan jobs across the weeks ahead. Scroll sideways through time, or use Go to date. Hold a job name and drag to set priority. Switch to People to see who is on what. Use ⋯ to print, and for Settings. Drag a bar to move it, drag its ends to change dates. Click an empty day on a job’s line to add another visit or a notification. Click a bar or ◆ to set its status. Pinch (or Ctrl + scroll) to zoom.</div>
     </div>
     <div class="tools">
       <button id="today">Today</button>
@@ -280,6 +295,14 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
       </div>
       <button id="sortbtn" title="Switch between sorting by next visit and your manual order">↕ Date</button>
       <button class="primary" id="add">+ Add<span class="lg"> job</span></button>
+      <div class="more"><button id="morebtn" aria-haspopup="menu" aria-expanded="false" title="More">⋯</button>
+        <div class="menu" id="menu" role="menu" hidden>
+          <button role="menuitem" data-act="print">Print 2-week schedule (PDF)</button>
+          <button role="menuitem" data-act="sort" class="msort">Sort</button>
+          <hr><button role="menuitem" data-act="people">People &amp; resources</button>
+          <button role="menuitem" data-act="archive">Archived jobs</button>
+          <button role="menuitem" data-act="settings">Settings</button>
+        </div></div>
     </div>
   </header>
   <div class="chips" id="chips" aria-label="Show people"></div>
@@ -380,8 +403,32 @@ const multi=()=>activePeople().length>1;
 function whoOf(j,v){const w=Array.isArray(v.who)?v.who:Array.isArray(j.crew)?j.crew:[owner().id];return w.filter(id=>pById(id))}
 const visVisit=(j,v)=>{const w=whoOf(j,v);return !w.length||w.some(id=>!hidden.has(id))};
 const avatar=p=>`<span class="av" style="background:${p.color}" aria-hidden="true">${esc(p.ini)}</span>`;
-function savePeople(){ls.set("ss.people",people);if(col)col.doc("_people").set({kind:"people",list:JSON.parse(JSON.stringify(people))}).catch(e=>setStatus("Couldn't save people: "+(e&&e.message||"try again")))}
-function ingest(list){const pd=list.find(d=>d.id==="_people");if(pd)people=normPeople(pd.list);jobs=list.filter(d=>d.id!=="_people"&&d.kind!=="people").map(norm)}
+// special records (people, settings) are stored alongside the jobs with ids starting "_"
+function saveRec(id,body){if(col)col.doc(id).set(JSON.parse(JSON.stringify(body))).catch(e=>setStatus("Couldn't save: "+(e&&e.message||"try again")))}
+function savePeople(){ls.set("ss.people",people);saveRec("_people",{kind:"people",list:people})}
+let settings=normSettings(ls.get("ss.settings"));
+function normSettings(x){x=x||{};return {biz:typeof x.biz==="string"?x.biz:"Evolv Projects",prefix:typeof x.prefix==="string"?x.prefix:"",next:Math.max(1,parseInt(x.next,10)||1)}}
+function saveSettings(){ls.set("ss.settings",settings);saveRec("_settings",{kind:"settings",...settings})}
+function ingest(list){const pd=list.find(d=>d.id==="_people");if(pd)people=normPeople(pd.list);const sd=list.find(d=>d.id==="_settings");if(sd)settings=normSettings(sd);jobs=list.filter(d=>!String(d.id).startsWith("_")&&!d.kind).map(norm)}
+// job numbers: prefix + next number; saving a ref with that prefix moves "next" past it
+const nextRef=()=>settings.prefix+settings.next;
+function bumpRef(ref){const p=settings.prefix.trim().toLowerCase(),r=String(ref||"").trim();if(!r)return;
+  if(r.toLowerCase().startsWith(p)){const m=r.slice(p.length).trim().match(/^(\d+)$/);if(m&&+m[1]>=settings.next){settings.next=+m[1]+1;saveSettings()}}}
+const refDup=(ref,id)=>{const r=String(ref||"").trim().toLowerCase();return r?jobs.find(j=>j.id!==id&&String(j.ref||"").trim().toLowerCase()===r):null};
+const refTitle=j=>(j.ref?j.ref+" · ":"")+j.title;
+const mapsUrl=a=>"https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(a);
+const telUrl=n=>"tel:"+String(n).replace(/[^\d+]/g,"");
+function openSettings(){
+  const f=modal(`<h2>Settings</h2>
+    <div class="f"><label for="st-biz">Business name</label><input id="st-biz" value="${esc(settings.biz)}" placeholder="e.g. Evolv Projects"><div class="wd">Shown at the top of printed schedules.</div></div>
+    <div class="two"><div class="f"><label for="st-pre">Job number prefix</label><input id="st-pre" value="${esc(settings.prefix)}" placeholder="e.g. E-repair "></div>
+    <div class="f"><label for="st-next">Next job number</label><input id="st-next" type="number" min="1" step="1" inputmode="numeric" value="${settings.next}"></div></div>
+    <div class="wd" id="st-prev"></div>
+    <div class="acts"><div></div><div><button type="button" id="st-cancel">Cancel</button><button type="submit" class="primary">Save</button></div></div>`,"Settings");
+  const prev=()=>{$("#st-prev").textContent="Next new job: "+($("#st-pre").value+(parseInt($("#st-next").value,10)||1))};
+  f.addEventListener("input",prev);prev();$("#st-cancel").onclick=closeModal;
+  f.addEventListener("submit",e=>{e.preventDefault();settings=normSettings({biz:$("#st-biz").value.trim()||"Evolv Projects",prefix:$("#st-pre").value,next:$("#st-next").value});saveSettings();closeModal();render();setStatus("Settings saved")});
+}
 // every booked or tentative visit a person is on, day by day (for clashes and free days)
 function personDays(pid,skip){const m=new Map();live().forEach(j=>j.visits.forEach((v,vi)=>{if(v.status==="done"||(skip&&skip.j===j.id&&skip.vi===vi))return;if(!whoOf(j,v).includes(pid))return;for(let d=v.start;d<=v.end;d=addDays(d,1)){if(!m.has(d))m.set(d,[]);m.get(d).push({j,v,vi})}}));return m}
 function clashDays(pid){const out=[];personDays(pid).forEach((l,d)=>{if(l.length>1)out.push(d)});return out.sort()}
@@ -425,7 +472,7 @@ function archive(id,on){const j=byId(id);if(!j)return;j.archived=on;if(on)j.arch
 function openArchive(){
   const list=jobs.filter(j=>j.archived).sort((a,b)=>(b.archivedAt||"").localeCompare(a.archivedAt||"")||b.end.localeCompare(a.end));
   modal(`<h2>Archived jobs</h2><div class="sub" style="margin:0">Hidden from the schedule but kept with all their visits. Restore one to put it back.</div>
-    <div class="arch-l" id="arch-l">${list.length?list.map(j=>`<div class="arch-r" data-id="${j.id}"><span class="dot" style="background:var(--${j.color})"></span><div class="t"><b>${esc(j.title)}</b><span>${j.client?esc(j.client)+" · ":""}${fmt(j.start)} – ${fmt(j.end)}${j.archivedAt?" · archived "+fmt(j.archivedAt):""}</span></div><button type="button" data-restore="${j.id}">Restore</button><button type="button" class="danger" data-kill="${j.id}" aria-label="Delete ${esc(j.title)} for good">Delete</button></div>`).join(""):`<div class="wd">Nothing archived.</div>`}</div>
+    <div class="arch-l" id="arch-l">${list.length?list.map(j=>`<div class="arch-r" data-id="${j.id}"><span class="dot" style="background:var(--${j.color})"></span><div class="t"><b>${esc(refTitle(j))}</b><span>${j.client?esc(j.client)+" · ":""}${fmt(j.start)} – ${fmt(j.end)}${j.archivedAt?" · archived "+fmt(j.archivedAt):""}</span></div><button type="button" data-restore="${j.id}">Restore</button><button type="button" class="danger" data-kill="${j.id}" aria-label="Delete ${esc(j.title)} for good">Delete</button></div>`).join(""):`<div class="wd">Nothing archived.</div>`}</div>
     <div class="acts"><div></div><div><button type="button" id="arch-close">Done</button></div></div>`,"Archived jobs");
   $("#arch-close").onclick=closeModal;
   $("#arch-l").addEventListener("click",e=>{
@@ -477,7 +524,7 @@ function render(){
   const lim=addDays(TODAY,14),soon=[];
   live().forEach(j=>j.events.forEach((e,ei)=>{if(e.date>=TODAY&&e.date<=lim&&e.status!=="done")soon.push({j,e,ei})}));
   soon.sort((a,b)=>a.e.date.localeCompare(b.e.date));
-  $("#soon").innerHTML=soon.length?soon.map(({j,e,ei})=>{const n=diff(TODAY,e.date);const w=n===0?"Today":n===1?"Tomorrow":fmt(e.date);const dimS=focus&&!j.visits.some(v=>whoOf(j,v).includes(focus));return `<li><button data-item="${j.id}" data-k="e" data-i="${ei}"${dimS?' class="dim"':""}><span class="when${n<=1?" now":""}">${w}</span><span>${esc(e.label||"Notification")}${e.status==="tentative"?" (unconfirmed)":""}</span><span class="job">${esc(j.title)}</span></button></li>`}).join(""):`<li class="none">Nothing due. Click an empty day on a job’s line to add a delivery, inspection or other notification.</li>`;
+  $("#soon").innerHTML=soon.length?soon.map(({j,e,ei})=>{const n=diff(TODAY,e.date);const w=n===0?"Today":n===1?"Tomorrow":fmt(e.date);const dimS=focus&&!j.visits.some(v=>whoOf(j,v).includes(focus));return `<li><button data-item="${j.id}" data-k="e" data-i="${ei}"${dimS?' class="dim"':""}><span class="when${n<=1?" now":""}">${w}</span><span>${esc(e.label||"Notification")}${e.status==="tentative"?" (unconfirmed)":""}</span><span class="job">${esc(refTitle(j))}</span></button></li>`}).join(""):`<li class="none">Nothing due. Click an empty day on a job’s line to add a delivery, inspection or other notification.</li>`;
 
   const list=sorted();
   const onIt=(j,v)=>!focus||whoOf(j,v).includes(focus);
@@ -491,7 +538,7 @@ function render(){
   else list.forEach((j,idx)=>{
     const nv=j.visits.length,ne=j.events.length;
     const unas=j.visits.some(v=>!whoOf(j,v).length&&v.end>=TODAY);
-    html+=`<div class="row${focus&&!j.visits.some(v=>onIt(j,v))?" dimrow":""}" data-id="${j.id}"><div class="name"><span class="rank">${idx+1}</span><div class="nm" data-edit="${j.id}" tabindex="0" role="button" aria-label="${esc(j.title)}. Press to edit, hold to drag, or Alt plus arrow keys to move" title="Tap to edit · hold to drag"><div class="t"><span class="dot" style="background:var(--${j.color})"></span><span style="overflow:hidden;text-overflow:ellipsis">${esc(j.title)}</span>${j.example?'<span class="chip">Example</span>':""}</div><div class="s">${unas?`<span class="unas-t">Unassigned</span> · `:""}${j.client?esc(j.client)+" · ":""}${sortMode==="date"?`<span class="next">${nextLabel(j)}</span> · `:""}${jobDays(j).size} work days${nv>1?" · "+nv+" visits":""}</div></div></div><div class="days">${cells()}`;
+    html+=`<div class="row${focus&&!j.visits.some(v=>onIt(j,v))?" dimrow":""}" data-id="${j.id}"><div class="name"><span class="rank">${idx+1}</span><div class="nm" data-edit="${j.id}" tabindex="0" role="button" aria-label="${esc(j.title)}. Press to edit, hold to drag, or Alt plus arrow keys to move" title="Tap to edit · hold to drag"><div class="t"><span class="dot" style="background:var(--${j.color})"></span><span style="overflow:hidden;text-overflow:ellipsis">${j.ref?`<span class="ref ref-t">${esc(j.ref)}</span>`:""}${esc(j.title)}</span>${j.example?'<span class="chip">Example</span>':""}</div><div class="s">${j.ref?`<span class="ref ref-s">${esc(j.ref)} · </span>`:""}${unas?`<span class="unas-t">Unassigned</span> · `:""}${j.client?esc(j.client)+" · ":""}${sortMode==="date"?`<span class="next">${nextLabel(j)}</span> · `:""}${jobDays(j).size} work days${nv>1?" · "+nv+" visits":""}</div></div></div><div class="days">${cells()}`;
     j.visits.forEach((v,vi)=>{
       if(v.end<start||v.start>end)return;
       const a=Math.max(0,diff(start,v.start)),b=Math.min(days-1,diff(start,v.end));
@@ -571,7 +618,8 @@ function quickAdd(job,date){
 function editItem(job,k,i){
   const isV=k==="v",it=isV?job.visits[i]:job.events[i];if(!it)return;
   const names=isV?ST:EST;let st=it.status;
-  const f=modal(`<h2>${isV?"Visit":"Notification"}</h2><div class="sub" style="margin:0">${esc(job.title)}</div>
+  const f=modal(`<h2>${isV?"Visit":"Notification"}</h2><div class="sub" style="margin:0">${esc(refTitle(job))}</div>
+    ${job.address||job.contactName||job.contactPhone?`<div class="info">${job.address?`<span>${esc(job.address)} · <a href="${mapsUrl(job.address)}" target="_blank" rel="noopener">Map</a></span>`:""}${job.contactName||job.contactPhone?`<span>${esc(job.contactName||"Site contact")}${job.contactPhone?` · <a href="${telUrl(job.contactPhone)}">${esc(job.contactPhone)}</a>`:""}</span>`:""}</div>`:""}
     ${isV?`<div class="f"><label>Dates</label><input type="hidden" id="i-s" value="${it.start}"><input type="hidden" id="i-e" value="${it.end}"><button type="button" class="dr" id="i-dr"><span>${rangeText(it.start,it.end)}</span><span class="wdn">${jobDays({visits:[it]}).size} work days</span></button></div>`
          :`<div class="f"><label for="i-d">Date</label><input type="date" id="i-d" value="${it.date}" required></div>`}
     <div class="f"><label for="i-l">Label</label><input id="i-l" value="${esc(it.label)}" placeholder="${isV?"e.g. Fix-out":"e.g. Cabinets delivered"}"></div>
@@ -640,13 +688,17 @@ function openForm(job,preset){
   const vRow=(v,i)=>`<div class="lrow" data-i="${i}"${Array.isArray(v.who)?` data-who='${esc(JSON.stringify(v.who))}'`:""}><input type="hidden" class="vs" value="${v.start}"><input type="hidden" class="ve" value="${v.end}"><button type="button" class="dr" data-pick="${i}" aria-label="Visit ${i+1} dates: ${rangeText(v.start,v.end)}. Change"><span>${rangeText(v.start,v.end)}</span><span class="wdn">${jobDays({visits:[v]}).size}d</span></button><input class="vl" aria-label="Visit ${i+1} label" placeholder="${i===0?"e.g. Frame & sheet":"e.g. Fix-out"}" value="${esc(v.label)}"><select class="vst" aria-label="Visit ${i+1} status">${stOpts(v.status)}</select><button type="button" class="x" data-rmv="${i}" aria-label="Remove visit ${i+1}">✕</button></div>`;
   const eRow=(e,i)=>`<div class="lrow ev" data-i="${i}"><input type="date" class="ed" aria-label="Notification ${i+1} date" value="${e.date}" required><input class="el" aria-label="Notification ${i+1} text" placeholder="e.g. Cabinets delivered" value="${esc(e.label)}"><select class="est" aria-label="Notification ${i+1} status">${stOpts(e.status,EST)}</select><button type="button" class="x" data-rme="${i}" aria-label="Remove notification ${i+1}">✕</button></div>`;
   const f=modal(`<h2>${isNew?"Add job":"Edit job"}</h2>
+    <div class="f"><label for="f-ref">Job # / Ref</label><input id="f-ref" value="${esc(isNew?nextRef():(j.ref||""))}" placeholder="e.g. ${esc(nextRef())}" autocomplete="off"><div class="dupwarn" id="f-dup"></div></div>
     <div class="f"><label for="f-title">Job</label><input id="f-title" required placeholder="e.g. Deck & pergola" value="${esc(j.title)}"></div>
-    <div class="f"><label for="f-client">Client / site</label><input id="f-client" placeholder="e.g. Smith, Paddington" value="${esc(j.client)}"></div>
+    <div class="f"><label for="f-addr">Job address</label><div class="fl"><input id="f-addr" placeholder="e.g. 12 Smith St, Paddington" value="${esc(j.address||"")}" autocomplete="street-address"><a id="f-map" target="_blank" rel="noopener" hidden>Map</a></div></div>
+    <div class="two"><div class="f"><label for="f-cn">Site contact name</label><input id="f-cn" placeholder="e.g. Sarah Smith" value="${esc(j.contactName||"")}"></div>
+    <div class="f"><label for="f-cp">Site contact number</label><div class="fl"><input id="f-cp" type="tel" inputmode="tel" placeholder="e.g. 0412 345 678" value="${esc(j.contactPhone||"")}"><a id="f-call" hidden>Call</a></div></div></div>
+    <div class="f"><label for="f-client">Client</label><input id="f-client" placeholder="e.g. builder or owner" value="${esc(j.client)}"></div>
+    <div class="f"><label for="f-notes">Job details</label><textarea id="f-notes" rows="4" placeholder="Scope, access, materials, anything the crew needs to know">${esc(j.notes)}</textarea></div>
     <div class="f"><div class="lhead"><label>Visits on site</label><button type="button" class="small" id="add-v">+ Add visit</button></div><div class="list" id="vlist"></div><div class="wd" id="f-wd"></div></div>
     <div class="f"><div class="lhead"><label>Notifications</label><button type="button" class="small" id="add-e">+ Add notification</button></div><div class="list" id="elist"></div></div>
     <div class="f"><label>Usual crew</label><div class="who" id="f-crew"></div><div class="wd">Visits use this crew unless you pick people on the visit itself.</div></div>
     <div class="f"><label>Colour</label><div class="colors" id="f-colors">${COLORS.map(c=>`<button type="button" data-c="${c}" aria-label="Colour ${c.slice(1)}" aria-pressed="${c===j.color}" style="background:var(--${c})"></button>`).join("")}</div></div>
-    <div class="f"><label for="f-notes">Notes</label><textarea id="f-notes" placeholder="Materials, access, crew…">${esc(j.notes)}</textarea></div>
     <div class="acts"><div>${isNew?"":`<button type="button" id="f-arch">Archive job</button>`}</div><div><button type="button" id="f-cancel">Cancel</button><button class="primary" type="submit">${isNew?"Add job":"Save"}</button></div></div>`,isNew?"Add job":"Edit job");
     // read inputs back into j
   const pull=()=>{
@@ -678,12 +730,17 @@ function openForm(job,preset){
   f.addEventListener("submit",e=>{e.preventDefault();pull();
     if(!j.visits.length||!j.visits.every(v=>v.start&&v.end&&v.end>=v.start)){wd();return}
     j.events=j.events.filter(x=>x.date).map(x=>({date:x.date,label:x.label||"Notification",status:x.status}));
-    Object.assign(j,{title:$("#f-title").value.trim()||"Untitled job",client:$("#f-client").value.trim(),notes:$("#f-notes").value.trim()});
+    Object.assign(j,{ref:$("#f-ref").value.trim(),title:$("#f-title").value.trim()||"Untitled job",address:$("#f-addr").value.trim(),contactName:$("#f-cn").value.trim(),contactPhone:$("#f-cp").value.trim(),client:$("#f-client").value.trim(),notes:$("#f-notes").value.trim()});
+    bumpRef(j.ref);
     if(crewTouched)j.crew=crew.slice();
     commit(j,isNew);closeModal();
     if(ensureRange(j.start,j.end)){render();goTo(j.start,true)}
     render();
   });
+  // links next to the address and phone, and a warning if the ref is already used
+  const links=()=>{const a=$("#f-addr").value.trim(),n=$("#f-cp").value.trim();$("#f-map").hidden=!a;if(a)$("#f-map").href=mapsUrl(a);$("#f-call").hidden=!n;if(n)$("#f-call").href=telUrl(n);
+    const d=refDup($("#f-ref").value,j.id);$("#f-dup").textContent=d?`Already used on “${d.title}”${d.archived?" (archived)":""}. You can still save.`:""};
+  f.addEventListener("input",links);links();
   draw();$("#f-title").focus();
   // new job: after you name it, Enter or Next jumps to the dates
   if(isNew)$("#f-title").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();pickVisit(0)}});
@@ -712,7 +769,13 @@ board.addEventListener("touchstart",e=>{if(e.touches.length===2&&!rdrag&&!drag&&
 board.addEventListener("touchmove",e=>{if(!pinch||e.touches.length!==2)return;e.preventDefault();const[a,c]=e.touches;
   const d=Math.hypot(a.clientX-c.clientX,a.clientY-c.clientY);applyZoom(pinch.z*d/pinch.d,(a.clientX+c.clientX)/2)},{passive:false});
 board.addEventListener("touchend",e=>{if(e.touches.length<2)pinch=null},{passive:true});
-board.addEventListener("wheel",e=>{if(!e.ctrlKey&&!e.metaKey)return;e.preventDefault();applyZoom(zoom*Math.exp(-e.deltaY*.002),e.clientX)},{passive:false});
+board.addEventListener("wheel",e=>{
+  if(e.ctrlKey||e.metaKey){e.preventDefault();applyZoom(zoom*Math.exp(-e.deltaY*.002),e.clientX);return}
+  // a plain mouse wheel (line steps, or big whole-number steps with no sideways part); trackpads are left alone
+  const wheelish=e.deltaMode!==0||(e.deltaX===0&&Math.abs(e.deltaY)>=50&&Number.isInteger(e.deltaY));
+  if(!wheelish||e.shiftKey||e.target.closest(".name"))return;
+  e.preventDefault();board.scrollLeft+=e.deltaMode===1?e.deltaY*36:e.deltaY;
+},{passive:false});
 let growing=false;
 board.addEventListener("scroll",()=>{
   const sl=board.scrollLeft;
@@ -795,6 +858,21 @@ const endR=()=>{if(hold){clearTimeout(hold.timer);hold=null}
   board.querySelectorAll(".row").forEach(r=>{r.classList.remove("ins-top","ins-bot","lift");r.style.transform=""});
   if(d.to==null||d.to===d.from)return;moveTo(d.id,d.to)};
 board.addEventListener("pointerup",endR);board.addEventListener("pointercancel",endR);
+// mouse only: press on an empty square and drag to move around; a click without moving still adds
+let pan=null;
+board.addEventListener("pointerdown",e=>{
+  if(e.pointerType!=="mouse"||e.button!==0)return;
+  if(!e.target.closest(".days")||e.target.closest("[data-bar],[data-mk],.dh"))return;
+  pan={x:e.clientX,y:e.clientY,lx:e.clientX,ly:e.clientY,moved:false,id:e.pointerId};
+});
+board.addEventListener("pointermove",e=>{
+  if(!pan)return;
+  if(!pan.moved&&Math.hypot(e.clientX-pan.x,e.clientY-pan.y)>5){pan.moved=true;board.classList.add("panning");try{board.setPointerCapture(pan.id)}catch(err){}}
+  if(!pan.moved)return;
+  board.scrollLeft-=e.clientX-pan.lx;board.scrollTop-=e.clientY-pan.ly;pan.lx=e.clientX;pan.ly=e.clientY;e.preventDefault();
+});
+const endPan=()=>{if(!pan)return;if(pan.moved){suppressClick=true;setTimeout(()=>{suppressClick=false},300)}board.classList.remove("panning");pan=null};
+board.addEventListener("pointerup",endPan);board.addEventListener("pointercancel",endPan);
 let drag=null;
 board.addEventListener("pointerdown",e=>{
   const bar=e.target.closest("[data-bar]");if(!bar||e.button>0)return;
@@ -822,12 +900,107 @@ board.addEventListener("pointerup",endDrag);board.addEventListener("pointercance
 // a click fires after pointerup on a bar; the drag handler already dealt with it
 board.addEventListener("click",e=>{const m=e.target.closest("[data-mk]");if(m&&e.detail===0){e.stopPropagation();editItem(byId(m.dataset.mk),"e",+m.dataset.e);return}if(e.target.closest("[data-bar],[data-mk]"))e.stopPropagation()},true);
 
+// ---------- print: PDF of the 2 weeks from this Monday (chart, then a sheet per job)
+const PDFCOL={c1:[47,122,94],c2:[44,110,143],c3:[176,121,26],c4:[138,79,158],c5:[181,69,58],c6:[91,103,112]};
+const hexRGB=h=>{const m=/^#?([0-9a-f]{6})$/i.exec(h||"");return m?[0,2,4].map(i=>parseInt(m[1].substr(i,2),16)):[30,38,34]};
+// the built-in PDF font only knows Western characters; swap the rest out
+const pdfText=t=>String(t==null?"":t).replace(/[→]/g,"->").replace(/[◆♦]/g,"*").replace(/[^\x09\x0A\x0D\x20-\x7E\xA0-\xFF€‚ƒ„…†‡ˆ‰Š‹ŒŽ‘’“”•–—˜™š›œžŸ]/g,"");
+let jsPDFLoading=null;
+function loadJsPDF(){if(window.jspdf&&window.jspdf.jsPDF)return Promise.resolve(window.jspdf.jsPDF);
+  if(!jsPDFLoading)jsPDFLoading=new Promise((ok,bad)=>{const sc=document.createElement("script");sc.src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js";sc.onload=()=>window.jspdf&&window.jspdf.jsPDF?ok(window.jspdf.jsPDF):bad(new Error("PDF library didn’t load"));sc.onerror=()=>{jsPDFLoading=null;bad(new Error("Couldn’t load the PDF library. Check your connection."))};document.head.appendChild(sc)});
+  return jsPDFLoading}
+function fullDate(s){const d=fromISO(s);return fmt(s)+" "+d.getUTCFullYear()}
+async function printSchedule(){
+  setStatus("Making PDF…");
+  let JsPDF;try{JsPDF=await loadJsPDF()}catch(err){setStatus(err.message);return}
+  const p0=mondayOf(TODAY),p1=addDays(p0,13),days=[];for(let d=p0;d<=p1;d=addDays(d,1))days.push(d);
+  const who=focus&&pById(focus)?pById(focus):null;
+  const inP=v=>v.end>=p0&&v.start<=p1, mine=(j,v)=>!who||whoOf(j,v).includes(who.id);
+  const rows=live().map(j=>({j,vs:j.visits.map((v,vi)=>({v,vi})).filter(({v})=>inP(v)&&mine(j,v)),es:j.events.filter(e=>e.date>=p0&&e.date<=p1)}))
+    .filter(r=>r.vs.length||(!who&&r.es.length)).map(r=>who?{...r,es:r.vs.length?r.es:[]}:r)
+    .sort((a,b)=>{const fa=(a.vs[0]||{v:{start:"9"}}).v.start,fb=(b.vs[0]||{v:{start:"9"}}).v.start;return fa.localeCompare(fb)||a.j.title.localeCompare(b.j.title)});
+  const doc=new JsPDF({orientation:"landscape",unit:"mm",format:"a4"});
+  const W=297,H=210,M=10,nameW=64,gx=M+nameW,wkW=(W-M-gx)/(10+4*.45),weW=wkW*.45;
+  const colX=[];let x=gx;days.forEach(d=>{colX.push(x);x+=isWD(d)?wkW:weW});
+  const cw=i=>isWD(days[i])?wkW:weW, txt=(t,a,b,o)=>doc.text(pdfText(t),a,b,o);
+  const fit=(t,w)=>{t=pdfText(t);if(doc.getTextWidth(t)<=w)return t;while(t.length>1&&doc.getTextWidth(t+"…")>w)t=t.slice(0,-1);return t+"…"};
+  const title=pdfText(settings.biz||"Schedule");
+  const head=()=>{doc.setFont("helvetica","bold");doc.setFontSize(15);doc.setTextColor(30,38,34);txt(title,M,M+5);
+    doc.setFont("helvetica","normal");doc.setFontSize(10);txt(`Schedule ${fmt(p0)} – ${fullDate(p1)}${who?"  ·  "+who.name:""}`,M,M+11);
+    doc.setFontSize(8);doc.setTextColor(102,112,106);txt("Printed "+fullDate(TODAY),W-M,M+5,{align:"right"});
+    const hy=M+15;doc.setFontSize(7.5);
+    days.forEach((d,i)=>{const dd=fromISO(d);if(!isWD(d)){doc.setFillColor(232,234,228);doc.rect(colX[i],hy,cw(i),9+rowsH,"F")}
+      if(d===TODAY){doc.setFillColor(194,83,27);doc.rect(colX[i],hy,cw(i),9,"F");doc.setTextColor(255,255,255)}else doc.setTextColor(102,112,106);
+      txt(isWD(d)?DOW[dd.getUTCDay()].slice(0,2):DOW[dd.getUTCDay()][0],colX[i]+cw(i)/2,hy+3.5,{align:"center"});
+      doc.setFont("helvetica","bold");txt(String(dd.getUTCDate()),colX[i]+cw(i)/2,hy+7.6,{align:"center"});doc.setFont("helvetica","normal")});
+    doc.setDrawColor(197,202,193);doc.line(M,hy+9,W-M,hy+9);return hy+9};
+  const rowH=9.5,perPage=Math.floor((H-M-35)/rowH);let rowsH=Math.min(rows.length,perPage)*rowH+4;
+  let y=head(),n=0;
+  if(!rows.length){doc.setFontSize(11);doc.setTextColor(102,112,106);txt(who?`Nothing booked for ${who.name} in these two weeks.`:"Nothing booked in these two weeks.",M,y+12)}
+  rows.forEach(({j,vs,es})=>{
+    if(n===perPage){doc.addPage("a4","landscape");rowsH=Math.min(rows.length-n,perPage)*rowH+4;y=head();n=0}
+    const top=y+n*rowH;n++;
+    doc.setDrawColor(221,224,217);doc.line(M,top+rowH,W-M,top+rowH);
+    const c=PDFCOL[j.color]||PDFCOL.c6;doc.setFillColor(...c);doc.rect(M,top+2.3,2.2,2.2,"F");
+    doc.setTextColor(30,38,34);doc.setFontSize(8.5);doc.setFont("helvetica","bold");
+    const refW=j.ref?Math.min(22,doc.getTextWidth(pdfText(j.ref))+1.5):0;
+    if(j.ref){doc.setFont("helvetica","normal");doc.setTextColor(102,112,106);txt(fit(j.ref,22),M+3.5,top+4.3);doc.setFont("helvetica","bold");doc.setTextColor(30,38,34)}
+    txt(fit(j.title,nameW-5-refW),M+3.5+refW,top+4.3);
+    doc.setFont("helvetica","normal");doc.setFontSize(7);doc.setTextColor(102,112,106);txt(fit(j.address||j.client||"",nameW-5),M+3.5,top+7.8);
+    vs.forEach(({v})=>{const a=Math.max(0,diff(p0,v.start)),b=Math.min(13,diff(p0,v.end));const bx=colX[a]+.6,bw=colX[b]+cw(b)-colX[a]-1.2,by=top+2.6,bh=rowH-4.2;
+      const w=whoOf(j,v);
+      if(v.status==="done"){doc.setFillColor(205,210,204);doc.rect(bx,by,bw,bh,"F");doc.setTextColor(80,88,84)}
+      else if(v.status==="tentative"){doc.setFillColor(...c.map(k=>Math.round(k+(255-k)*.55)));doc.rect(bx,by,bw,bh,"F");doc.setDrawColor(...c);doc.setLineDashPattern([1,.8],0);doc.rect(bx,by,bw,bh,"S");doc.setLineDashPattern([],0);doc.setTextColor(30,38,34)}
+      else{doc.setFillColor(...c);doc.rect(bx,by,bw,bh,"F");doc.setTextColor(255,255,255)}
+      if(!w.length){doc.setDrawColor(181,69,58);doc.setLineWidth(.6);doc.rect(bx-.4,by-.4,bw+.8,bh+.8,"S");doc.setLineWidth(.2)}
+      const ini=w.map(id=>pById(id).ini).join(" ");doc.setFontSize(7);doc.setFont("helvetica","bold");
+      const iw=ini?doc.getTextWidth(pdfText(ini))+2:0;
+      txt(fit(v.label||(v.status==="tentative"?"Tentative":j.title),bw-2.5-iw),bx+1.3,by+bh/2+1.2);
+      if(ini)txt(ini,bx+bw-1.2,by+bh/2+1.2,{align:"right"});doc.setFont("helvetica","normal")});
+    es.forEach(e=>{const i=diff(p0,e.date),cx=colX[i]+cw(i)/2,cy=top+1.6;doc.setFillColor(...(e.status==="done"?[153,163,157]:[194,83,27]));
+      doc.triangle(cx-1.4,cy,cx,cy-1.4,cx+1.4,cy,"F");doc.triangle(cx-1.4,cy,cx,cy+1.4,cx+1.4,cy,"F")});
+  });
+  // legend
+  doc.setFontSize(7);doc.setTextColor(102,112,106);
+  txt("Solid = booked · Light dashed = tentative / quoted · Grey = done · Diamond = delivery / notice · Red outline = nobody assigned · Initials = who's on it",M,H-M+2);
+  // job sheets
+  const sheet=rows.filter(r=>r.vs.length||r.es.length);
+  if(sheet.length){doc.addPage("a4","portrait");const PW=210,PH=297;let yy=M+6;
+    const sh=()=>{doc.setFont("helvetica","bold");doc.setFontSize(13);doc.setTextColor(30,38,34);txt(`${title} · Job sheets`,M,yy);doc.setFont("helvetica","normal");doc.setFontSize(9);doc.setTextColor(102,112,106);txt(`${fmt(p0)} – ${fullDate(p1)}${who?"  ·  "+who.name:""}`,PW-M,yy,{align:"right"});yy+=7};
+    sh();
+    const line=(label,val,bold)=>{if(!val)return;doc.setFontSize(9);doc.setTextColor(102,112,106);doc.setFont("helvetica","normal");txt(label,M+2,yy);
+      doc.setTextColor(30,38,34);doc.setFont("helvetica",bold?"bold":"normal");const ls2=doc.splitTextToSize(pdfText(val),PW-M*2-32);ls2.forEach((l,k)=>{txt(l,M+32,yy+k*4.3)});yy+=Math.max(1,ls2.length)*4.3+.8};
+    sheet.forEach(({j,vs,es})=>{
+      const det=doc.splitTextToSize(pdfText(j.notes||""),PW-M*2-32);const need=24+det.length*4.3+(vs.length+es.length)*4.6;
+      if(yy+Math.min(need,120)>PH-M){doc.addPage("a4","portrait");yy=M+6;sh()}
+      const c=PDFCOL[j.color]||PDFCOL.c6;doc.setFillColor(...c);doc.rect(M,yy-3.6,2.6,4.6,"F");
+      doc.setFont("helvetica","bold");doc.setFontSize(11.5);doc.setTextColor(30,38,34);txt(fit(refTitle(j),PW-M*2-6),M+5,yy);yy+=6;
+      line("Address",j.address);line("Site contact",[j.contactName,j.contactPhone].filter(Boolean).join("   "),true);line("Client",j.client);line("Job details",j.notes);
+      vs.forEach(({v},k)=>{const w=whoOf(j,v).map(id=>pById(id).name).join(", ")||"Nobody assigned";line(k?"":"Visits",`${rangeText(v.start,v.end)}${v.label?"  ·  "+v.label:""}  ·  ${w}  ·  ${ST[v.status].split(" /")[0]}`)});
+      es.forEach((e,k)=>line(k?"":"Deliveries",`${fmt(e.date)}  ·  ${e.label||"Notification"}${e.status==="tentative"?" (unconfirmed)":e.status==="done"?" (done)":""}`));
+      doc.setDrawColor(221,224,217);doc.line(M,yy,PW-M,yy);yy+=6;
+      if(yy>PH-M-10){doc.addPage("a4","portrait");yy=M+6;sh()}
+    });
+  }
+  const fname=`${(settings.biz||"Schedule").replace(/[^\w\- ]+/g,"").trim()||"Schedule"} schedule ${p0}${who?" "+who.name.replace(/[^\w\- ]+/g,""):""}.pdf`;
+  try{doc.save(fname);setStatus("PDF saved: "+fname)}
+  catch(err){try{const u=doc.output("bloburl");const w=window.open(u,"_blank");setStatus(w?"PDF opened in a new tab":"Couldn’t save the PDF here. Try the test site or the live app.")}catch(e2){setStatus("Couldn’t save the PDF here. Try the test site or the live app.")}}
+}
 // put date d at the left edge of the day grid
 function goTo(d,keepSlim){const b=$("#board"),h=b.querySelector(`.row.head .dh[data-d="${d}"]`);if(!h)return;b.scrollLeft=h.offsetLeft;if(!keepSlim)b.classList.remove("slim")}
 function scrollToToday(){if(zoom!==1&&!board.style.getPropertyValue("--dayw")){const z=zoom;zoom=1;applyZoom(z);$("#zoomtip")?.remove()}home=homeStart();if(ensureRange(home,home))render();goTo(home);anchor=$("#board").scrollLeft}
 $("#today").onclick=scrollToToday;
 $("#jump").addEventListener("change",e=>{const d=e.target.value;if(!d)return;if(ensureRange(addDays(d,-1),d))render();goTo(addDays(d,-1),true);e.target.blur()});
 $("#add").onclick=()=>openForm();
+const menu=$("#menu"),moreBtn=$("#morebtn");
+const closeMenu=()=>{menu.hidden=true;moreBtn.setAttribute("aria-expanded","false")};
+moreBtn.onclick=e=>{e.stopPropagation();const open=menu.hidden;menu.hidden=!open;moreBtn.setAttribute("aria-expanded",String(open));
+  menu.querySelector(".msort").textContent=sortMode==="date"?"Sort: by next visit ✓ (switch to manual)":"Sort: manual ✓ (switch to next visit)";menu.querySelector(".msort").hidden=view!=="jobs"};
+menu.onclick=e=>{const b=e.target.closest("[data-act]");if(!b)return;closeMenu();const a=b.dataset.act;
+  if(a==="print")printSchedule();else if(a==="settings")openSettings();else if(a==="people")openPeople();else if(a==="archive")openArchive();
+  else if(a==="sort"){sortMode=sortMode==="date"?"manual":"date";render()}};
+document.addEventListener("click",e=>{if(!menu.hidden&&!e.target.closest(".more"))closeMenu()});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!menu.hidden)closeMenu()});
 document.addEventListener("click",e=>{if(e.target.closest("#openArch"))openArchive()});
 $("#sortbtn").onclick=()=>{sortMode=sortMode==="date"?"manual":"date";render()};
 document.querySelectorAll("#viewseg button").forEach(b=>b.onclick=()=>{view=b.dataset.view;ls.set("ss.view",view);render()});
@@ -838,14 +1011,14 @@ function sampleJobs(){
   const d=n=>addDays(TODAY,n),m=mondayOf(TODAY);
   const w=(wk,day)=>addDays(m,wk*7+day);
   return [
-    {id:"s1",title:"Kitchen fit-out",client:"Example client",color:"c2",order:0,notes:"Sample job",
+    {id:"s1",ref:"E-repair 465",title:"Kitchen fit-out",client:"Example client",address:"12 Example St, Paddington QLD",contactName:"Sarah (owner)",contactPhone:"0400 000 001",color:"c2",order:0,notes:"Sample job. Check access via side gate; materials on site Monday.",
      visits:[{start:w(0,1),end:w(0,3),label:"Carcasses",status:"booked",who:["p_me","s_ben"]},{start:w(1,2),end:w(1,4),label:"Doors & fit-off",status:"booked",who:["s_ben"]}],
      events:[{date:w(0,0),label:"Cabinets delivered",status:"booked"},{date:w(1,1),label:"Benchtop template",status:"tentative"}]},
-    {id:"s2",title:"Deck & stairs",client:"Example client",color:"c1",order:1,notes:"Sample job",
+    {id:"s2",ref:"E-repair 466",title:"Deck & stairs",client:"Example client",address:"8 Sample Rd, Ashgrove QLD",contactName:"Tom",contactPhone:"0400 000 002",color:"c1",order:1,notes:"Sample job",
      visits:[{start:w(0,3),end:w(0,4),label:"Footings",status:"booked",who:["s_ben"]},{start:w(1,0),end:w(1,4),label:"",status:"tentative"}],events:[{date:w(0,4),label:"Timber delivery",status:"booked"}]},
-    {id:"s3",title:"Laundry",client:"",color:"c3",order:2,notes:"Sample job",
+    {id:"s3",ref:"E-repair 467",title:"Laundry",address:"3 Demo Ln, Red Hill QLD",client:"",color:"c3",order:2,notes:"Sample job",
      visits:[{start:w(2,0),end:w(2,2),label:"",status:"booked"},{start:w(2,3),end:w(2,3),label:"Splashback tiles",status:"booked",who:["s_mike"]}],events:[]},
-    {id:"s4",title:"Wardrobes",client:"",color:"c4",order:3,notes:"Sample job",
+    {id:"s4",ref:"E-repair 462",title:"Wardrobes",address:"21 Test Ave, Bardon QLD",contactName:"Priya",contactPhone:"0400 000 004",client:"",color:"c4",order:3,notes:"Sample job",
      visits:[{start:w(-1,1),end:w(-1,3),label:"Install",status:"done"},{start:w(0,4),end:w(1,0),label:"Defects",status:"booked",who:[]}],events:[]},
     {id:"s5",title:"Annual leave",client:"",color:"c6",order:4,notes:"Sample job",
      visits:[{start:w(4,0),end:w(4,4),label:"",status:"booked"}],events:[]}
@@ -853,11 +1026,11 @@ function sampleJobs(){
 }
 $("#loadSample").onclick=()=>{
   [{id:"s_ben",name:"Ben",ini:"B",color:"#C2531B",type:"staff"},{id:"s_mike",name:"Mike",ini:"M",color:"#2C6E8F",type:"sub"}].forEach(sp=>{if(!pById(sp.id))people.push(sp)});
-  if(owner().id==="p_me"&&owner().name==="Me"){owner().name="Zac";owner().ini="Z"}people=normPeople(people);savePeople();
+  if(owner().id==="p_me"&&owner().name==="Me"){owner().name="Zac";owner().ini="Z"}people=normPeople(people);savePeople();if(!settings.prefix){settings=normSettings({...settings,prefix:"E-repair ",next:468});saveSettings()}
   const ids=new Set(jobs.map(j=>j.id));sampleJobs().forEach(j=>{if(!ids.has(j.id))jobs.push(norm(j))});ls.set("ss.jobs",jobs);render();setStatus("Sample jobs loaded")};
 let clearArmed=false;
 $("#clearAll").onclick=e=>{if(!clearArmed){clearArmed=true;e.target.textContent="Tap again to clear";setTimeout(()=>{clearArmed=false;e.target.textContent="Clear all"},3000);return}
-  jobs=[];ls.set("ss.jobs",jobs);people=normPeople([]);savePeople();hidden.clear();ls.set("ss.hidden",[]);render();clearArmed=false;e.target.textContent="Clear all";setStatus("All test jobs cleared")};
+  jobs=[];ls.set("ss.jobs",jobs);people=normPeople([]);savePeople();settings=normSettings(null);saveSettings();hidden.clear();ls.set("ss.hidden",[]);render();clearArmed=false;e.target.textContent="Clear all";setStatus("All test jobs cleared")};
 
 // data
 jobs=(ls.get("ss.jobs")||[]).map(norm);render();scrollToToday();

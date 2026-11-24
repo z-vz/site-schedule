@@ -30,10 +30,6 @@ function save(job){
   const {id,...body}=job;
   api("PUT","jobs/"+encodeURIComponent(id),JSON.parse(JSON.stringify(body))).then(()=>setStatus("Saved")).catch(e=>setStatus("Couldn't save: "+e.message));
 }
-function savePeople(){
-  ls.set("ss.people",people);
-  api("PUT","jobs/_people",{kind:"people",list:JSON.parse(JSON.stringify(people))}).then(()=>setStatus("Saved")).catch(e=>setStatus("Couldn't save people: "+e.message));
-}
 function remove(id){
   jobs=jobs.filter(j=>j.id!==id);ls.set("ss.jobs",jobs);
   api("DELETE","jobs/"+encodeURIComponent(id)).then(()=>setStatus("Deleted")).catch(e=>setStatus("Couldn't delete: "+e.message));
@@ -52,11 +48,12 @@ function askPin(){
 }
 async function load(force){
   if(!force&&(drag||rdrag||mdrag||$("#modal").innerHTML))return;
-  try{const list=await api("GET","jobs");ingest(list);ls.set("ss.jobs",jobs);ls.set("ss.people",people);render();
+  try{const list=await api("GET","jobs");ingest(list);ls.set("ss.jobs",jobs);ls.set("ss.people",people);ls.set("ss.settings",settings);render();
     const t=new Date();setStatus("Synced "+t.getHours()+":"+pad(t.getMinutes()))}
   catch(e){if(!pinAsked)setStatus("Offline: showing the last copy on this device")}
 }''')
-R('''function savePeople(){ls.set("ss.people",people);if(col)col.doc("_people").set({kind:"people",list:JSON.parse(JSON.stringify(people))}).catch(e=>setStatus("Couldn't save people: "+(e&&e.message||"try again")))}''',"")
+R('''function saveRec(id,body){if(col)col.doc(id).set(JSON.parse(JSON.stringify(body))).catch(e=>setStatus("Couldn't save: "+(e&&e.message||"try again")))}''',
+  '''function saveRec(id,body){api("PUT","jobs/"+id,JSON.parse(JSON.stringify(body))).then(()=>setStatus("Saved")).catch(e=>setStatus("Couldn't save: "+e.message))}''')
 R('''// data
 jobs=(ls.get("ss.jobs")||[]).map(norm);render();scrollToToday();
 (async()=>{
