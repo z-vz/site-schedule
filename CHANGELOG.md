@@ -26,6 +26,8 @@ Done so far:
 - **Print 2-week schedule (PDF)** from the ⋯ menu: a chart page for Monday this week + 13 days (weekends narrow), then job sheets with address, contact, client, details, visits and deliveries. With a person selected, it prints just their schedule.
 - **Desktop**: the mouse wheel scrolls sideways over the days and up/down over the job names; drag an empty square to move around (a click still adds).
 - The ⋯ menu also has People, Archived jobs, and Sort (the sort button moves there on phones).
+- Tidier with lots of jobs and people: the name row is one swipeable line on phones; "Coming up" is one scrolling row everywhere; short bars with several people show the first initial + count (for example "Z +2"); the People view drops the 4-week line, since it's already under each name.
+- Test site: a bigger sample (8 people including subbies and equipment, 13 jobs across six weeks).
 - Fixes: month labels overlapped when the 1st fell on a weekend or midweek; the Cloudflare build script works with the current source again.
 
 Still planned: resizing visits on a phone, email notifications.

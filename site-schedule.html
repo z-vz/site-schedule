@@ -93,6 +93,9 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
 .info a{color:var(--focus)}
 .dupwarn{font-size:12px;color:var(--c5)}
 .board.panning,.board.panning *{cursor:grabbing!important}
+.pchip{flex:0 0 auto;white-space:nowrap}
+.bd .more-n{font-size:8.5px;font-weight:700;padding:0 2px;line-height:15px}
+@media (max-width:640px){.chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-inline:-10px;padding-inline:10px}.chips::-webkit-scrollbar{display:none}}
 .pchip.mgr{padding:3px 10px;border-style:dashed;color:var(--muted)}
 .av{width:18px;height:18px;border-radius:50%;color:#fff;font-size:9.5px;font-weight:700;display:inline-grid;place-items:center;flex:0 0 auto;line-height:1;letter-spacing:0}
 .bar .bd{display:flex;gap:1px;flex:0 0 auto;padding-left:3px;pointer-events:none}
@@ -188,8 +191,9 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
 .sw.mkk{width:10px;height:10px;transform:rotate(45deg);background:var(--accent);border-radius:1px;margin-right:8px}
 .soon{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 12px;display:grid;gap:8px}
 .soon h3{margin:0;font-family:var(--display);font-size:16px;text-transform:uppercase;letter-spacing:.06em}
-.soon ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px}
-.soon li button{display:flex;gap:8px;align-items:center;text-align:left;padding:5px 10px;font-size:13px}
+.soon ul{list-style:none;margin:0;padding:0 0 2px;display:flex;flex-wrap:nowrap;overflow-x:auto;gap:6px;scrollbar-width:thin}
+.soon li{flex:0 0 auto}
+.soon li button{display:flex;gap:8px;align-items:center;text-align:left;padding:5px 10px;font-size:13px;white-space:nowrap}
 .soon .when{font-family:var(--mono);font-size:12px;color:var(--accent);white-space:nowrap}
 .soon .when.now{background:var(--accent);color:var(--accent-ink);border-radius:3px;padding:0 4px}
 .soon .job{color:var(--muted)}
@@ -499,7 +503,7 @@ function render(){
   let wdView=0;for(let d=TODAY;d<=n4;d=addDays(d,1))if(isWD(d))wdView++;
   const pBooked=pid=>{let n=0;personDays(pid).forEach((l,d)=>{if(isWD(d)&&d>=TODAY&&d<=n4&&l.some(x=>x.v.status==="booked"))n++});return n};
   const upcoming=live().filter(j=>j.visits.some(v=>v.end>=TODAY&&v.status!=="done")).length;
-  $("#summary").innerHTML=(view==="people"?`<span>Next 4 weeks (Mon–Fri) booked:</span>${activePeople().filter(p=>!hidden.has(p.id)).map(p=>`<span>${esc(p.name)} <b>${pBooked(p.id)} / ${wdView}</b></span>`).join("")}`
+  $("#summary").innerHTML=(view==="people"?""
     :focus?(()=>{const p=pById(focus),b=pBooked(focus),c=clashDays(focus).find(d=>d>=TODAY&&d<=n4);return `<span><b>${esc(p.name)}</b> · next 4 weeks (Mon–Fri):</span><span>Booked <b>${b} / ${wdView}</b></span><span>Free <b>${wdView-b}</b></span>${c?`<span class="unas-t">Clash ${fmt(c)}</span>`:""}`})():"")+`${jobs.length>live().length?`<button type="button" class="linkbtn" id="openArch">Archived (${jobs.length-live().length})</button>`:""}`;
   // coming up
   const lim=addDays(TODAY,14),soon=[];
@@ -509,7 +513,11 @@ function render(){
 
   const list=sorted();
   const onIt=(j,v)=>!focus||whoOf(j,v).includes(focus);
-  const badges=(j,v)=>multi()?`<span class="bd">${whoOf(j,v).map(id=>avatar(pById(id))).join("")}</span>`:"";
+  const badges=(j,v)=>{if(!multi())return "";const w=whoOf(j,v).map(pById);if(!w.length)return "";
+    // room on the bar, roughly in weekday widths (weekends count less), scaled by zoom
+    let room=0;for(let d=v.start;d<=v.end;d=addDays(d,1))room+=isWD(d)?1:.45;room*=zoom;
+    const fit=Math.max(1,Math.floor(room*1.2)-1);
+    return `<span class="bd" title="${esc(w.map(p=>p.name).join(", "))}">${w.length>fit?avatar(w[0])+`<span class="more-n">+${w.length-1}</span>`:w.map(avatar).join("")}</span>`};
   const cells=()=>{let h="";for(let i=0;i<days;i++){const s=addDays(start,i);h+=`<div class="cell${isWD(s)?"":" we"}" data-d="${s}"></div>`}return h};
 
   let html=`<div class="row head"><div class="name">${view==="people"?"Person":"Job"}</div><div class="days">`;
