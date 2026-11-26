@@ -152,6 +152,15 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
 .jinfo .ja{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}.jinfo .ja .grow{margin-left:auto}
 .bar.pv.other{filter:grayscale(1);opacity:.35;cursor:default}
 .jvrow-ev{background:color-mix(in srgb,var(--accent) 4%,transparent)}
+.chipsep{flex:0 0 auto;font-size:10.5px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);padding:0 2px 0 6px}
+.chipsep:first-child{padding-left:0}
+.whog{display:contents}.whol{flex:0 0 100%;font-size:10.5px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-top:2px}
+.filt label{display:flex;align-items:center;gap:8px;padding:8px 12px;border-radius:5px;cursor:pointer;font-size:14px}
+.filt label:hover{background:var(--bg)}.filt input{width:16px;height:16px;accent-color:var(--ink)}
+.filt .cnt{margin-left:auto;font-family:var(--mono);font-size:12px;color:var(--muted)}
+#filtbtn.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+#filtbtn svg{vertical-align:-2px}
+@media (max-width:640px){#filtbtn .lg{display:none}}
 .pchip.mgr{padding:3px 10px;border-style:dashed;color:var(--muted)}
 .av{width:18px;height:18px;border-radius:50%;color:#fff;font-size:9.5px;font-weight:700;display:inline-grid;place-items:center;flex:0 0 auto;line-height:1;letter-spacing:0}
 .bar .bd{display:flex;gap:1px;flex:0 0 auto;padding-left:3px;pointer-events:none}
@@ -347,6 +356,8 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
       </div>
       <button id="sortbtn" title="Switch between sorting by next visit and your manual order">↕ Date</button>
       <button class="primary" id="add">+ Add<span class="lg"> job</span></button>
+      <div class="more"><button id="filtbtn" aria-haspopup="true" aria-expanded="false" title="Show employees, subcontractors or hire items"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M2 3h12l-4.6 5.6V13l-2.8 1.2V8.6z"/></svg><span class="lg"> Filter</span><span id="filtn"></span></button>
+        <div class="menu filt" id="filtmenu" hidden></div></div>
       <div class="more"><button id="morebtn" aria-haspopup="menu" aria-expanded="false" title="More">⋯</button>
         <div class="menu" id="menu" role="menu" hidden>
           <button role="menuitem" data-act="print">Print 2-week schedule (PDF)</button>
@@ -442,7 +453,12 @@ function reorder(id,to){
 // visit.who (list of person ids) wins; otherwise the job's usual crew; otherwise the owner (you).
 // Nothing is rewritten for old jobs: they simply show as yours until you change them.
 const PCOL=["#1E2622","#C2531B","#2C6E8F","#2F7A5E","#8A4F9E","#B0791A","#B5453A","#5B6770"];
-const PTYPE={staff:"Staff",sub:"Subcontractor",equip:"Equipment"};
+const PTYPE={staff:"Employee",sub:"Subcontractor",equip:"Hire item"};
+const PGROUP={staff:"Employees",sub:"Subcontractors",equip:"Hire items"};
+// which allocation types are showing (filter button); remembered on this device
+let typesOn=new Set((ls.get("ss.types")||Object.keys(PGROUP)).filter(t=>PGROUP[t]));if(!typesOn.size)typesOn=new Set(Object.keys(PGROUP));
+const typeOn=p=>!!p&&typesOn.has(p.type);
+const byType=list=>{const o=Object.keys(PGROUP);return list.slice().sort((a,b)=>o.indexOf(a.type)-o.indexOf(b.type))};
 // leave lives on each person (in the people record), never as a job
 const LTYPE={leave:"Annual leave",rdo:"RDO",sick:"Sick",other:"Away"};
 let focus=null,people=[],view=ls.get("ss.view")==="people"?"people":"jobs",hidden=new Set(ls.get("ss.hidden")||[]);
@@ -506,8 +522,9 @@ function clashDays(pid){const out=[];personDays(pid).forEach((l,d)=>{if(l.length
 function whoChips(sel,id,rng){
   const ORD={free:0,part:1,booked:2,leave:3};
   let list=activePeople().concat(people.filter(p=>p.archived&&sel.includes(p.id))).map(p=>({p,a:rng&&rng.days.length?avail(p.id,rng.days,rng.skip):null}));
-  if(rng&&rng.days.length)list.sort((x,y)=>ORD[x.a.st]-ORD[y.a.st]);
-  return list.map(({p,a})=>`<button type="button" class="pc" data-p="${p.id}" aria-pressed="${sel.includes(p.id)}"${a&&a.why?` title="${esc(a.why)}"`:""}>${avatar(p)}${esc(p.name)}${p.type!=="staff"&&!/·/.test(p.name)?` · ${PTYPE[p.type].toLowerCase()}`:""}${a?`<span class="ast ${a.st}">${esc(a.label)}</span>`:""}</button>`).join("")+`<button type="button" class="pc add" data-padd="${id}">+ Person</button>`}
+  const TO=Object.keys(PGROUP);list.sort((x,y)=>TO.indexOf(x.p.type)-TO.indexOf(y.p.type)||(rng&&rng.days.length?ORD[x.a.st]-ORD[y.a.st]:0));
+  const many=list.map(x=>x.p.type).filter((t,i,a)=>a.indexOf(t)===i).length>1;
+  return list.map(({p,a},i)=>(many&&(i===0||list[i-1].p.type!==p.type)?`<span class="whol">${PGROUP[p.type]}</span>`:"")+`<button type="button" class="pc" data-p="${p.id}" aria-pressed="${sel.includes(p.id)}"${a&&a.why?` title="${esc(a.why)}"`:""}>${avatar(p)}${esc(p.name)}${a?`<span class="ast ${a.st}">${esc(a.label)}</span>`:""}</button>`).join("")+`<button type="button" class="pc add" data-padd="${id}">+ Person</button>`}
 // wire a "who" chip group; onChange gets the new selection
 function wireWho(el,sel,onChange,getRange){
   el.refresh=()=>{el.innerHTML=whoChips(sel,el.id,getRange?getRange():null)};el.refresh();
@@ -630,9 +647,11 @@ function render(){
       <div class="ja"><button type="button" data-ja="edit">Edit job</button><button type="button" class="primary" data-ja="add">+ Add visits</button><button type="button" class="grow" data-ja="close">✕ Back to schedule</button></div>`}
   $("#sortbtn").textContent=sortMode==="date"?"↕ Date":"↕ Manual";$("#sortbtn").hidden=view!=="jobs";
   if(focus&&(!pById(focus)||pById(focus).archived))focus=null;
-  $("#chips").innerHTML=(multi()?activePeople().map(p=>view==="jobs"
+  if(focus&&!typeOn(pById(focus)))focus=null;
+  const shownP=byType(activePeople().filter(typeOn)),grp=shownP.map(p=>p.type).filter((t,i,a)=>a.indexOf(t)===i).length>1;
+  $("#chips").innerHTML=(multi()?shownP.map((p,i)=>(grp&&(i===0||shownP[i-1].type!==p.type)?`<span class="chipsep">${PGROUP[p.type]}</span>`:"")+(view==="jobs"
       ?`<button type="button" class="pchip nocb${focus===p.id?" on":""}" data-focus="${p.id}" aria-pressed="${focus===p.id}" title="${focus===p.id?"Show everyone":"Show "+esc(p.name)+"’s schedule"}">${avatar(p)}${esc(p.name)}</button>`
-      :`<button type="button" class="pchip" data-show="${p.id}" aria-pressed="${!hidden.has(p.id)}"><span class="cb">✓</span>${avatar(p)}${esc(p.name)}</button>`).join(""):"")+`<button type="button" class="pchip mgr" id="openPeople">${multi()?"People":"+ Add people"}</button>`;
+      :`<button type="button" class="pchip" data-show="${p.id}" aria-pressed="${!hidden.has(p.id)}"><span class="cb">✓</span>${avatar(p)}${esc(p.name)}</button>`)).join(""):"")+`<button type="button" class="pchip mgr" id="openPeople">${multi()?"People":"+ Add people"}</button>`;
   // summary
   // next 4 weeks from today, Mon–Fri only
   const n4=addDays(TODAY,27),booked=new Set();
@@ -650,7 +669,7 @@ function render(){
 
   const list=sorted();
   const onIt=(j,v)=>!focus||whoOf(j,v).includes(focus);
-  const badges=(j,v)=>{if(!multi())return "";const w=whoOf(j,v).map(pById);if(!w.length)return "";
+  const badges=(j,v)=>{if(!multi())return "";const w=whoOf(j,v).map(pById).filter(typeOn);if(!w.length)return "";
     // room on the bar, roughly in weekday widths (weekends count less), scaled by zoom
     let room=0;for(let d=v.start;d<=v.end;d=addDays(d,1))room+=isWD(d)?1:.45;room*=zoom;
     const fit=Math.max(1,Math.floor(room*1.2)-1);
@@ -672,7 +691,7 @@ function render(){
       if(v.end<start||v.start>end)return;
       const a=Math.max(0,diff(start,v.start)),b=Math.min(days-1,diff(start,v.end));
       const lbl=v.label?(vi===0?v.label:v.label):(vi===0?j.title:"Visit "+(vi+1));
-      html+=`<div class="bar ${v.status==="tentative"?"tent":""} ${v.status==="done"?"done":""}${onIt(j,v)?"":" dim"}${whoOf(j,v).length?"":" unas"}" data-bar="${j.id}" data-v="${vi}" style="${pos(a,b)};background-color:var(--${j.color})" title="${esc(j.title)}${v.label?" — "+esc(v.label):""}: ${fmt(v.start)} – ${fmt(v.end)} · ${ST[v.status]}"><span class="h l" data-h="l"></span><span class="lbl">${esc(lbl)}</span>${badges(j,v)}<span class="h r" data-h="r"></span></div>`;
+      html+=`<div class="bar ${v.status==="tentative"?"tent":""} ${v.status==="done"?"done":""}${onIt(j,v)&&(!whoOf(j,v).length||whoOf(j,v).some(id=>typeOn(pById(id))))?"":" dim"}${whoOf(j,v).length?"":" unas"}" data-bar="${j.id}" data-v="${vi}" style="${pos(a,b)};background-color:var(--${j.color})" title="${esc(j.title)}${v.label?" — "+esc(v.label):""}: ${fmt(v.start)} – ${fmt(v.end)} · ${ST[v.status]}"><span class="h l" data-h="l"></span><span class="lbl">${esc(lbl)}</span>${badges(j,v)}<span class="h r" data-h="r"></span></div>`;
     });
     j.events.forEach((e,ei)=>{
       if(e.date<start||e.date>end)return;
@@ -693,7 +712,7 @@ function render(){
 // People view: one row per person; overlapping visits stack in lanes; clashes get a red outline
 function peopleRows(days,end,cells){
   const n4=addDays(TODAY,27);let html="";
-  const rows=activePeople().filter(p=>!hidden.has(p.id)).map(p=>({p,items:[]}));
+  const rows=byType(activePeople().filter(p=>!hidden.has(p.id)&&typeOn(p))).map(p=>({p,items:[]}));
   const un={p:null,items:[]};
   live().forEach(j=>j.visits.forEach((v,vi)=>{if(v.end<start||v.start>end)return;const w=whoOf(j,v);
     if(!w.length){un.items.push({j,v,vi});return}rows.forEach(r=>{if(w.includes(r.p.id))r.items.push({j,v,vi})})}));
@@ -727,6 +746,7 @@ function closeJobView(){jobView=null;render();setStatus("")}
 function jobRows(j,days,end,cells){
   let html="";const ids=[];const addId=id=>{if(pById(id)&&!ids.includes(id))ids.push(id)};
   (Array.isArray(j.crew)?j.crew:[]).forEach(addId);j.visits.forEach(v=>whoOf(j,v).forEach(addId));
+  ids.splice(0,ids.length,...byType(ids.map(pById)).filter(typeOn).map(p=>p.id));
   const lanesFor=items=>{items.sort((a,b)=>a.v.start.localeCompare(b.v.start));const ln=[];items.forEach(it=>{let l=0;while(ln[l]&&ln[l]>=it.v.start)l++;ln[l]=it.v.end;it.lane=l});return Math.max(1,ln.length)};
   const barHtml=(jj,v,vi,lane,mine)=>{const a=Math.max(0,diff(start,v.start)),b=Math.min(days-1,diff(start,v.end));
     const lbl=mine?(v.label||(j.visits.length>1?"Visit "+(vi+1):j.title)):jj.title;
@@ -1253,6 +1273,15 @@ document.addEventListener("pointermove",e=>{if(lp&&Math.hypot(e.clientX-lp.x,e.c
 ["pointerup","pointercancel"].forEach(t=>document.addEventListener(t,()=>{if(lp){clearTimeout(lp.t);lp=null}}));
 document.addEventListener("click",e=>{if(suppressClick)return;if($("#pmenu")&&!e.target.closest("#pmenu"))closePersonMenu()},true);
 document.addEventListener("keydown",e=>{if(e.key!=="Escape")return;if(pickState&&!document.querySelector(".rp-scrim")){endPick(false);return}if($("#pmenu")){closePersonMenu();return}if(!document.querySelector(".rp-scrim")&&$("#modal").innerHTML){closeModal();return}if(jobView)closeJobView()});
+const filtMenu=$("#filtmenu"),filtBtn=$("#filtbtn");
+function filtLabel(){const n=typesOn.size,all=n===Object.keys(PGROUP).length;filtBtn.classList.toggle("on",!all);$("#filtn").textContent=all?"":` ${n}/3`}
+function drawFilt(){filtMenu.innerHTML=Object.keys(PGROUP).map(t=>`<label><input type="checkbox" data-ty="${t}"${typesOn.has(t)?" checked":""}> ${PGROUP[t]}<span class="cnt">${activePeople().filter(p=>p.type===t).length}</span></label>`).join("")}
+filtBtn.onclick=e=>{e.stopPropagation();const open=filtMenu.hidden;if(open)drawFilt();filtMenu.hidden=!open;filtBtn.setAttribute("aria-expanded",String(open));if(open)menu.hidden=true};
+filtMenu.addEventListener("change",e=>{const t=e.target.dataset.ty;if(!t)return;if(e.target.checked)typesOn.add(t);else typesOn.delete(t);
+  if(!typesOn.size){typesOn.add(t);e.target.checked=true;setStatus("At least one type needs to stay ticked");return}
+  ls.set("ss.types",[...typesOn]);filtLabel();render()});
+document.addEventListener("click",e=>{if(!filtMenu.hidden&&!e.target.closest("#filtmenu,#filtbtn")){filtMenu.hidden=true;filtBtn.setAttribute("aria-expanded","false")}});
+filtLabel();
 const menu=$("#menu"),moreBtn=$("#morebtn");
 const closeMenu=()=>{menu.hidden=true;moreBtn.setAttribute("aria-expanded","false")};
 moreBtn.onclick=e=>{e.stopPropagation();const open=menu.hidden;menu.hidden=!open;moreBtn.setAttribute("aria-expanded",String(open));
