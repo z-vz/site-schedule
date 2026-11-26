@@ -34,6 +34,9 @@ Done so far:
 - **Job view**: right-click a job name or visit bar (or use the "Job view" link in the job form or visit editor) to see one job laid out like the People view, with its details at the top, other work greyed, clashes, an Unassigned row, a deliveries row and "+ Add visits".
 - **Allocations**: Employees / Subcontractors / Hire items, with a Filter button next to + Add job. Names and pickers are grouped by type.
 - Esc closes any dialog.
+- The schedule opens on **Monday of the current week**, on phone and desktop (Today goes there too).
+- **Tags**: jobs can have several tags (for example Roof jobs, Sydney jobs, Make-safes). **Untagged** is a fixed tag: picking any other tag clears it, and picking it clears the others. Manage tags from ⋯ → Tags… The Filter has "Jobs by tag" tickboxes (including Untagged) that hide jobs from the Jobs view, People view, Coming up and the PDF. Tags show on job lines (dots on phones), in job view and on the PDF job sheets.
+- **Move jobs while picking**: existing visits and diamonds can still be dragged while picking dates (a plain tap picks the day). In row-per-person views, drag a visit up or down onto someone else's row to hand it to them.
 - Fixes: month labels overlapped when the 1st fell on a weekend or midweek; the Cloudflare build script works with the current source again.
 
 Still planned: resizing visits on a phone, email notifications.
