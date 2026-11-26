@@ -176,6 +176,8 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
 .tm-r input{font:inherit;font-size:13px;color:var(--ink);background:var(--bg);border:1px solid var(--line-strong);border-radius:6px;padding:6px 7px;min-width:0}
 .tm-r .sw{width:26px;height:26px;border-radius:50%;border:2px solid var(--panel);box-shadow:0 0 0 1px var(--line-strong);background:var(--tc);cursor:pointer;padding:0}
 .tm-r .cnt{font-family:var(--mono);font-size:12px;color:var(--muted);white-space:nowrap}
+.prow.droptgt{background:color-mix(in srgb,var(--focus) 14%,transparent);box-shadow:inset 0 0 0 2px var(--focus)}
+.bar.drag{z-index:7}
 .pchip.mgr{padding:3px 10px;border-style:dashed;color:var(--muted)}
 .av{width:18px;height:18px;border-radius:50%;color:#fff;font-size:9.5px;font-weight:700;display:inline-grid;place-items:center;flex:0 0 auto;line-height:1;letter-spacing:0}
 .bar .bd{display:flex;gap:1px;flex:0 0 auto;padding-left:3px;pointer-events:none}
@@ -515,7 +517,8 @@ function openTags(){
     <div class="pm-l" id="tm-l"></div><div><button type="button" class="small" id="tm-add">+ Add tag</button></div>
     <div class="acts"><div></div><div><button type="button" id="tm-c">Cancel</button><button type="submit" class="primary">Save</button></div></div>`,"Tags");
   const pull=()=>$("#tm-l").querySelectorAll(".tm-r").forEach(r=>{const t=list[+r.dataset.i];t.name=r.querySelector("input").value.trim()||t.name});
-  const draw=()=>{$("#tm-l").innerHTML=list.length?list.map(row).join(""):`<div class="wd">No tags yet.</div>`};
+  const untagged=jobs.filter(j=>!j.archived&&!jobTags(j).length).length;
+  const draw=()=>{$("#tm-l").innerHTML=`<div class="tm-r"><span class="sw" style="--tc:var(--muted);cursor:default" aria-hidden="true"></span><input value="Untagged" disabled aria-label="Untagged (fixed)"><span class="cnt">${untagged} job${untagged===1?"":"s"}</span><span class="wd" style="font-size:11px">Fixed</span></div>`+list.map(row).join("")};
   $("#tm-l").addEventListener("click",e=>{const c=e.target.closest("[data-col]");if(c){pull();const t=list[+c.dataset.col];t.color=TCOL[(TCOL.indexOf(t.color)+1)%TCOL.length];draw();return}
     const d=e.target.closest("[data-del]");if(d){if(d.dataset.armed!=="1"){d.dataset.armed="1";d.textContent="Sure?";return}pull();list.splice(+d.dataset.del,1);draw()}});
   $("#tm-add").onclick=()=>{pull();list.push({id:"t"+Date.now().toString(36),name:"New tag",color:TCOL[list.length%TCOL.length]});draw();const r=$("#tm-l").lastElementChild.querySelector("input");r.select();r.focus()};
@@ -861,7 +864,7 @@ function pickBar(){
   const ps=s.picks,open=ps.find(k=>k.open);
   el.innerHTML=`<div class="pt">Picking for <b>${esc(s.ctx.title||"this visit")}</b></div>
     ${ps.length?`<div class="pv-l">${ps.map((k,i)=>{const p=k.pid&&pById(k.pid);return `<div class="pv-i">${p?avatar(p):""}<span>${p?esc(p.name):"Usual crew"} · <b>${rangeText(k.start,k.end)}</b>${k.open?" … tap the end day in the same row (or another row for one day)":` · ${jobDays({visits:[k]}).size}d`}</span><button type="button" class="x" data-rmk="${i}" aria-label="Remove">✕</button></div>`}).join("")}</div>`
-      :`<div class="ps">Tap a day in someone’s row to start, then the <b>end day in the same row</b>. Tap once for a single day. Do the same in other rows to add more people or visits.</div>`}
+      :`<div class="ps">Tap a day in someone’s row to start, then the <b>end day in the same row</b>. Tap once for a single day. Do the same in other rows to add more people or visits. <span class="pt">Drag any existing job to move it, or drag it up/down onto someone else.</span></div>`}
     <div class="pa"><button type="button" class="grow" data-pk="cal">Use calendar instead</button><button type="button" data-pk="x">Cancel</button><button type="button" class="primary" data-pk="ok"${ps.length?"":" disabled"}>Done</button></div>`;
   el.onclick=ev=>{
     const rk=ev.target.closest("[data-rmk]");if(rk){ps.splice(+rk.dataset.rmk,1);render();pickBar();return}
@@ -1028,8 +1031,9 @@ function openForm(job,preset){
   wireWho($("#f-crew"),crew,s=>{crew=s;crewTouched=true},()=>({days:crewDays(),skip:{j:j.id}}));
   const _draw=draw;draw=()=>{_draw();$("#f-crew").refresh&&$("#f-crew").refresh()};
   let jtags=(Array.isArray(j.tags)?j.tags:[]).filter(id=>tagById(id));
-  const drawTags=()=>{$("#f-tags").innerHTML=settings.tags.map(t=>`<button type="button" class="tgp" style="--tc:${t.color}" data-tg="${t.id}" aria-pressed="${jtags.includes(t.id)}">${esc(t.name)}</button>`).join("")+`<button type="button" class="tgp add" data-tgadd="1">+ New tag</button>${jtags.length?"":`<span class="wd">Untagged</span>`}`};
-  $("#f-tags").onclick=e=>{const b=e.target.closest("[data-tg]");if(b){const id=b.dataset.tg;jtags=jtags.includes(id)?jtags.filter(x=>x!==id):jtags.concat(id);drawTags();return}
+  // "Untagged" is a fixed tag: picking it clears the others; picking any other tag clears it
+  const drawTags=()=>{$("#f-tags").innerHTML=`<button type="button" class="tgp" style="--tc:var(--muted)" data-tg="${UNT}" aria-pressed="${!jtags.length}">Untagged</button>`+settings.tags.map(t=>`<button type="button" class="tgp" style="--tc:${t.color}" data-tg="${t.id}" aria-pressed="${jtags.includes(t.id)}">${esc(t.name)}</button>`).join("")+`<button type="button" class="tgp add" data-tgadd="1">+ New tag</button>`};
+  $("#f-tags").onclick=e=>{const b=e.target.closest("[data-tg]");if(b){const id=b.dataset.tg;if(id===UNT)jtags=[];else jtags=jtags.includes(id)?jtags.filter(x=>x!==id):jtags.concat(id);drawTags();return}
     if(e.target.closest("[data-tgadd]")){const box=document.createElement("span");box.className="pc-new";box.innerHTML=`<input placeholder="e.g. Roof jobs" aria-label="New tag name"><button type="button">Add</button>`;e.target.closest("[data-tgadd]").replaceWith(box);
       const inp=box.querySelector("input");inp.focus();const add=()=>{const n=inp.value.trim();if(!n)return;const ex=settings.tags.find(t=>t.name.toLowerCase()===n.toLowerCase());const t=ex||newTag(n);if(!jtags.includes(t.id))jtags.push(t.id);drawTags()};
       box.querySelector("button").onclick=add;inp.addEventListener("keydown",k=>{if(k.key==="Enter"){k.preventDefault();k.stopPropagation();add()}})}};
@@ -1125,7 +1129,7 @@ board.addEventListener("keydown",e=>{
   if(g&&e.altKey&&(e.key==="ArrowUp"||e.key==="ArrowDown")){e.preventDefault();const id=g.dataset.edit;const l=sorted().map(j=>j.id);const i=l.indexOf(id);moveTo(id,i+(e.key==="ArrowUp"?-1:1));const ng=board.querySelector(`[data-edit="${id}"]`);if(ng)ng.focus();return}if((e.key==="Enter"||e.key===" ")&&e.target.matches("[data-edit],[data-new],[data-editp],[data-addp]")){e.preventDefault();e.target.click()}});
 let mdrag=null;
 board.addEventListener("pointerdown",e=>{
-  const m=e.target.closest("[data-mk]");if(!m||e.button>0||pickState)return;
+  const m=e.target.closest("[data-mk]");if(!m||e.button>0)return;
   const job=byId(m.dataset.mk),ev=job.events[+m.dataset.e];
   const days=m.closest(".days");
   mdrag={m,job,ev,x:e.clientX,days,d0:dayAt(days,e.clientX),orig:ev.date,moved:false,i:+m.dataset.e};
@@ -1139,8 +1143,9 @@ board.addEventListener("pointermove",e=>{
   setStatus(`${mdrag.ev.label||"Notification"} → ${fmt(mdrag.ev.date)}`);
 });
 const endM=()=>{if(!mdrag)return;const d=mdrag;mdrag=null;d.m.classList.remove("drag");
-  if(!d.moved){editItem(d.job,"e",d.i);return}
-  if(d.ev.date!==d.orig){derive(d.job);save(d.job);setStatus("Moved to "+fmt(d.ev.date))}render()};
+  if(!d.moved){if(!pickState)editItem(d.job,"e",d.i);return}
+  suppressClick=true;setTimeout(()=>{suppressClick=false},300);
+  if(d.ev.date!==d.orig){derive(d.job);save(d.job);setStatus("Moved to "+fmt(d.ev.date))}render();if(pickState)pickBar()};
 board.addEventListener("pointerup",endM);board.addEventListener("pointercancel",endM);
 // hold a job name ~0.45 s, then drag it up or down. Taking the order from what's on screen means a
 // drag in By date view keeps everything else where it is and switches to Manual order.
@@ -1198,16 +1203,21 @@ const endPan=()=>{if(!pan)return;if(pan.moved){suppressClick=true;setTimeout(()=
 board.addEventListener("pointerup",endPan);board.addEventListener("pointercancel",endPan);
 let drag=null;
 board.addEventListener("pointerdown",e=>{
-  const bar=e.target.closest("[data-bar]");if(!bar||e.button>0||pickState)return;
+  const bar=e.target.closest("[data-bar]");if(!bar||e.button>0)return;
   const job=byId(bar.dataset.bar),vi=+bar.dataset.v,v=job.visits[vi];
-  const days=bar.closest(".days");
-  drag={bar,job,v,mode:e.target.dataset.h||"m",x:e.clientX,days,d0:dayAt(days,e.clientX),orig:{start:v.start,end:v.end},moved:false};
+  const days=bar.closest(".days"),prow=bar.closest(".prow[data-pid]");
+  drag={bar,job,v,mode:e.target.dataset.h||"m",x:e.clientX,y:e.clientY,days,d0:dayAt(days,e.clientX),orig:{start:v.start,end:v.end},moved:false,pid0:prow?prow.dataset.pid:null,toPid:null};
   bar.setPointerCapture(e.pointerId);bar.classList.add("drag");
 });
 board.addEventListener("pointermove",e=>{
   if(!drag)return;const n=dayAt(drag.days,e.clientX)-drag.d0;
-  if(Math.abs(e.clientX-drag.x)>3)drag.moved=true;
+  if(Math.abs(e.clientX-drag.x)>3||Math.abs(e.clientY-drag.y)>6)drag.moved=true;
   const o=drag.orig,v=drag.v;
+  // People-type rows: drag up or down onto someone else's row to hand the visit to them
+  if(drag.pid0&&drag.mode==="m"){const dy=e.clientY-drag.y;drag.bar.style.transform=Math.abs(dy)>10?`translateY(${dy}px)`:"";
+    const under=[...board.querySelectorAll(".prow[data-pid]")].find(r=>{const q=r.getBoundingClientRect();return e.clientY>=q.top&&e.clientY<q.bottom});
+    drag.toPid=under&&under.dataset.pid!==drag.pid0&&Math.abs(dy)>10?under.dataset.pid:null;
+    board.querySelectorAll(".prow.droptgt").forEach(r=>r.classList.remove("droptgt"));if(drag.toPid)under.classList.add("droptgt")}
   if(drag.mode==="m"){v.start=addDays(o.start,n);v.end=addDays(o.end,n)}
   else if(drag.mode==="l"){v.start=addDays(o.start,n);if(v.start>v.end)v.start=v.end}
   else{v.end=addDays(o.end,n);if(v.end<v.start)v.end=v.start}
@@ -1216,9 +1226,13 @@ board.addEventListener("pointermove",e=>{
   let w=0;for(let d=v.start;d<=v.end;d=addDays(d,1))if(isWD(d))w++;
   setStatus(`${fmt(v.start)} – ${fmt(v.end)} · ${w} work days`);
 });
-const endDrag=()=>{if(!drag)return;const d=drag;drag=null;d.bar.classList.remove("drag");
-  if(!d.moved){editItem(d.job,"v",d.job.visits.indexOf(d.v));return}
-  if(d.v.start!==d.orig.start||d.v.end!==d.orig.end){derive(d.job);save(d.job);setStatus("Saved")}render()};
+const endDrag=()=>{if(!drag)return;const d=drag;drag=null;d.bar.classList.remove("drag");d.bar.style.transform="";board.querySelectorAll(".prow.droptgt").forEach(r=>r.classList.remove("droptgt"));
+  if(!d.moved){if(!pickState)editItem(d.job,"v",d.job.visits.indexOf(d.v));return} // while picking, a plain tap picks the day instead
+  suppressClick=true;setTimeout(()=>{suppressClick=false},300);
+  let msg="";
+  if(d.toPid){const w=whoOf(d.job,d.v).map(id=>id===d.pid0?d.toPid:id);d.v.who=w.filter((id,i)=>w.indexOf(id)===i);msg=`${d.job.title} moved to ${pById(d.toPid).name}`}
+  if(d.v.start!==d.orig.start||d.v.end!==d.orig.end)msg=(msg?msg+", ":`${d.job.title} moved to `)+rangeText(d.v.start,d.v.end);
+  if(msg){derive(d.job);save(d.job);setStatus(msg)}render();if(pickState)pickBar()};
 board.addEventListener("pointerup",endDrag);board.addEventListener("pointercancel",endDrag);
 // a click fires after pointerup on a bar; the drag handler already dealt with it
 board.addEventListener("click",e=>{const m=e.target.closest("[data-mk]");if(m&&e.detail===0){e.stopPropagation();editItem(byId(m.dataset.mk),"e",+m.dataset.e);return}if(e.target.closest("[data-bar],[data-mk]"))e.stopPropagation()},true);
