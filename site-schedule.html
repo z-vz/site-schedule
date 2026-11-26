@@ -111,6 +111,11 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
 .lv:hover{border-color:var(--ink);color:var(--ink)}
 .lvj{top:0;bottom:0;border-radius:0;border-width:0 1px;opacity:.9}
 .pmenu{position:fixed;z-index:80}
+.pk{position:absolute;top:3px;bottom:3px;z-index:6;pointer-events:none;border:2.5px solid var(--accent);border-radius:5px;background:color-mix(in srgb,var(--accent) 38%,transparent);box-shadow:0 0 0 2px var(--panel),0 2px 8px rgba(0,0,0,.25);display:flex;align-items:flex-end;overflow:hidden}
+.pk span{background:var(--accent);color:var(--accent-ink);font-size:10px;font-weight:700;padding:1px 5px;border-radius:0 4px 0 0;white-space:nowrap}
+.pk.open{border-style:dashed;animation:pkpulse 1.1s ease-in-out infinite}
+@keyframes pkpulse{50%{background:color-mix(in srgb,var(--accent) 18%,transparent)}}
+@media (prefers-reduced-motion:reduce){.pk.open{animation:none}}
 .picksel{position:absolute;top:0;bottom:0;z-index:4;pointer-events:none;background:color-mix(in srgb,var(--accent) 16%,transparent);border-left:2px solid var(--accent);border-right:2px solid var(--accent)}
 .prow.picked .name{box-shadow:inset 4px 0 0 var(--accent)}
 .picksel.prev{background:color-mix(in srgb,var(--accent) 7%,transparent);border-style:dashed;border-width:0 2px}
@@ -642,8 +647,6 @@ function render(){
   html+=view==="people"?`<div class="row addrow"><div class="name" data-addp="1" tabindex="0" role="button">+ Person</div><div class="days"></div></div>`
     :`<div class="row addrow"><div class="name" data-new="1" tabindex="0" role="button">+ New job</div><div class="days">${cells()}</div></div>`;
   const ti=diff(start,TODAY);
-  if(pickState){const ov=(x,y,cls,n)=>{const a=diff(start,x),b=diff(start,y);if(b<0||a>=days)return;html+=`<div class="picksel${cls}" style="left:calc(var(--namew) + ${cx(0,Math.max(0,a))});width:calc(${cx(Math.max(0,a),Math.min(days-1,b)+1)})">${n?`<span class="pn">${n}</span>`:""}</div>`};
-    const many=pickState.saved.length>0;pickState.saved.forEach((v,k)=>ov(v.start,v.end," prev",k+1));if(pickState.a)ov(pickState.a,pickState.b||pickState.a,"",many?pickState.saved.length+1:0)}
   if(ti>=0&&ti<days)html+=`<div class="todayline" style="left:calc(var(--namew) + ${cx(0,ti)} + ${colW(ti)}/2 - 1px)"></div>`;
   const board=$("#board"),sl=board.scrollLeft;
   board.innerHTML=`<div class="grid">${html}</div>`+(live().length?"":`<div class="empty">No jobs yet. Click <b>+ Add job</b>, or click a day in the “New job” row to start a job on that date.</div>`);
@@ -665,11 +668,13 @@ function peopleRows(days,end,cells){
     let free=0,clash=[];if(p){const m=personDays(p.id);for(let d=TODAY;d<=n4;d=addDays(d,1))if(isWD(d)&&!(m.get(d)||[]).length)free++;clash=clashDays(p.id)}
     const nextClash=clash.find(d=>d>=TODAY);
     const sub=p?(nextClash?`<span class="bad">Clash ${fmt(nextClash)}</span>`:`${free} free day${free===1?"":"s"}`)+(p.type!=="staff"?` · ${PTYPE[p.type]}`:""):"Nobody assigned";
-    html+=`<div class="row prow${p&&pickState&&pickState.pids.includes(p.id)?" picked":""}" ${p?`data-pid="${p.id}"`:""} style="height:${h}px"><div class="name"><div class="nm" ${p?`data-editp="${p.id}" tabindex="0" role="button" title="Edit people"`:""}><div class="t">${p?avatar(p):""}<span style="overflow:hidden;text-overflow:ellipsis">${p?esc(p.name):"Unassigned"}</span></div><div class="s">${sub}</div></div></div><div class="days">${cells()}`;
+    html+=`<div class="row prow${p&&pickState&&pickState.picks.some(k=>k.open&&k.pid===p.id)?" picked":""}" ${p?`data-pid="${p.id}"`:""} style="height:${h}px"><div class="name"><div class="nm" ${p?`data-editp="${p.id}" tabindex="0" role="button" title="Edit people"`:""}><div class="t">${p?avatar(p):""}<span style="overflow:hidden;text-overflow:ellipsis">${p?esc(p.name):"Unassigned"}</span></div><div class="s">${sub}</div></div></div><div class="days">${cells()}`;
     if(p)(p.leave||[]).forEach(l=>{if(l.end<start||l.start>end)return;const a=Math.max(0,diff(start,l.start)),b=Math.min(days-1,diff(start,l.end));
       html+=`<div class="lv" data-lv="${p.id}|${l.id}" style="${pos(a,b)}" title="${esc(p.name)}: ${esc(LTYPE[l.type])} ${rangeText(l.start,l.end)}${l.note?" — "+esc(l.note):""}">${esc(LTYPE[l.type])}${l.note?" · "+esc(l.note):""}</div>`});
     items.forEach(({j,v,vi,lane})=>{const a=Math.max(0,diff(start,v.start)),b=Math.min(days-1,diff(start,v.end));
       html+=`<div class="bar pv ${v.status==="tentative"?"tent":""} ${v.status==="done"?"done":""}${p?"":" unas"}" data-bar="${j.id}" data-v="${vi}" style="${pos(a,b)};top:${6+lane*21}px;background-color:var(--${j.color})" title="${esc(j.title)}${v.label?" — "+esc(v.label):""}: ${fmt(v.start)} – ${fmt(v.end)}"><span class="h l" data-h="l"></span><span class="lbl">${esc(j.title)}${v.label?" · "+esc(v.label):""}</span><span class="h r" data-h="r"></span></div>`});
+    if(pickState)pickState.picks.forEach(k=>{if((k.pid||null)!==(p?p.id:null)||k.end<start||k.start>end)return;const a=Math.max(0,diff(start,k.start)),b=Math.min(days-1,diff(start,k.end));
+      html+=`<div class="pk${k.open?" open":""}" style="${pos(a,b)}"><span>${esc(pickState.ctx.short||"New")}${k.open?" · tap end day":""}</span></div>`});
     // red outline around each run of clash days
     for(let k=0;k<clash.length;){const s0=clash[k];let e=s0;k++;while(k<clash.length&&clash[k]===addDays(e,1)){e=clash[k];k++}
       if(e<start||s0>end)continue;const a=Math.max(0,diff(start,s0)),b=Math.min(days-1,diff(start,e));html+=`<div class="clash" style="${pos(a,b)}"></div>`}
@@ -681,37 +686,50 @@ function peopleRows(days,end,cells){
 function closeModal(){$("#modal").innerHTML="";$("#modal").hidden=false}
 // pick a visit's dates (and person) on the People view: the form tucks away until you're done
 let pickState=null;
-// ctx.multi: several visits can be picked in one go (new jobs / adding visits)
+// tap a day in someone's row to start, tap again in the same row to finish; each row is its own visit.
+// A single tap then a tap in another row = a one-day visit. Tap inside a picked box to remove it.
 function pickOnSchedule(a0,b0,done,ctx){
-  ctx=ctx||{};pickState={a:null,b:null,pids:(ctx.who||[]).slice(),saved:[],done,ctx,a0,b0,prevView:view,prevFocus:focus};
+  ctx=ctx||{};const picks=[];if(!ctx.multi&&a0)(ctx.who&&ctx.who.length?ctx.who:[null]).forEach(pid=>picks.push({pid,start:a0,end:b0||a0,open:false}));
+  pickState={picks,done,ctx,a0,b0,prevView:view,prevFocus:focus};
   $("#modal").hidden=true;document.body.classList.add("picking");view="people";focus=null;
   const at=a0||TODAY;ensureRange(addDays(at,-7),addDays(at,28));render();goTo(addDays(at,-2),true);pickBar();
 }
-const pickVisitNow=s=>s.a?{start:s.a,end:s.b||s.a,...(s.pids.length?{who:s.pids.slice()}:{})}:null;
+function pickTap(pid,d){
+  const s=pickState,ps=s.picks,last=ps[ps.length-1];
+  const hit=ps.findIndex(k=>!k.open&&(k.pid||null)===(pid||null)&&d>=k.start&&d<=k.end);
+  if(hit>=0){ps.splice(hit,1);return}
+  if(last&&last.open&&(last.pid||null)===(pid||null)){last.start=d<last.start?d:last.start;last.end=d>last.end?d:last.end;last.open=false;return}
+  if(last&&last.open)last.open=false;
+  if(!s.ctx.multi){ // changing one visit: keep the people, move the dates
+    if(ps.length&&!ps.some(k=>(k.pid||null)===(pid||null)))ps.forEach(k=>{k.open=false});
+  }
+  ps.push({pid:pid||null,start:d,end:d,open:true});
+}
+function pickedVisits(){ // same dates for several people = one visit with all of them
+  const g=new Map();pickState.picks.forEach(k=>{const key=k.start+"|"+k.end;if(!g.has(key))g.set(key,{start:k.start,end:k.end,who:[]});if(k.pid&&!g.get(key).who.includes(k.pid))g.get(key).who.push(k.pid)});
+  return [...g.values()].sort((a,b)=>a.start.localeCompare(b.start)).map(v=>({start:v.start,end:v.end,...(v.who.length?{who:v.who}:{})}));
+}
 function pickBar(){
   const s=pickState;if(!s)return;let el=$("#pickbar");if(!el){el=document.createElement("div");el.id="pickbar";el.className="pickbar";el.setAttribute("role","dialog");el.setAttribute("aria-label","Pick dates on the schedule");document.body.appendChild(el)}
-  const e=s.b||s.a,names=ids=>ids&&ids.length?ids.map(id=>pById(id)?.name||"?").join(", "):"usual crew",n=s.saved.length;
-  const ppl=s.pids.map(id=>{const p=pById(id);return p?`<span class="ppc">${avatar(p)}${esc(p.name)}<button type="button" data-rmp="${id}" aria-label="Take ${esc(p.name)} off">✕</button></span>`:""}).join("");
-  el.innerHTML=`<div class="pt">Picking dates for <b>${esc(s.ctx.title||"this visit")}</b></div>
-    ${n?`<div class="pv-l">${s.saved.map((v,k)=>`<div class="pv-i"><b>${k+1}.</b> ${rangeText(v.start,v.end)} · ${esc(names(v.who))}<button type="button" class="x" data-rmv="${k}" aria-label="Remove visit ${k+1}">✕</button></div>`).join("")}</div>`:""}
-    <div class="ps">${n?`<b>${n+1}.</b> `:""}${s.a?`<b>${fmt(s.a)}</b> → <b>${s.b?fmt(s.b):"…"}</b> · ${jobDays({visits:[{start:s.a,end:e}]}).size} work days`:(n?"Tap the first day of the next visit":"Tap the <b>first day</b> on the chart")}
-      ${s.pids.length?`<span class="pps">${ppl}</span>`:""}</div>
-    <div class="pt">${!s.a?"Tapping in someone’s row puts them on it. Tap a name to add or remove people.":!s.b?"Now tap the last day, or carry on for one day.":"Tap more rows or names to add people"+(s.ctx.multi?", or add another visit.":".")}</div>
-    <div class="pa"><button type="button" class="grow" data-pk="cal">Use calendar instead</button><button type="button" data-pk="x">Cancel</button>${s.ctx.multi?`<button type="button" data-pk="more"${s.a?"":" disabled"}>+ Another visit</button>`:""}<button type="button" class="primary" data-pk="ok"${s.a||n?"":" disabled"}>${n||s.ctx.multi&&s.a?"Done":"Use these dates"}</button></div>`;
+  const ps=s.picks,open=ps.find(k=>k.open);
+  el.innerHTML=`<div class="pt">Picking for <b>${esc(s.ctx.title||"this visit")}</b></div>
+    ${ps.length?`<div class="pv-l">${ps.map((k,i)=>{const p=k.pid&&pById(k.pid);return `<div class="pv-i">${p?avatar(p):""}<span>${p?esc(p.name):"Usual crew"} · <b>${rangeText(k.start,k.end)}</b>${k.open?" … tap the end day in the same row (or another row for one day)":` · ${jobDays({visits:[k]}).size}d`}</span><button type="button" class="x" data-rmk="${i}" aria-label="Remove">✕</button></div>`}).join("")}</div>`
+      :`<div class="ps">Tap a day in someone’s row to start, then the <b>end day in the same row</b>. Tap once for a single day. Do the same in other rows to add more people or visits.</div>`}
+    <div class="pa"><button type="button" class="grow" data-pk="cal">Use calendar instead</button><button type="button" data-pk="x">Cancel</button><button type="button" class="primary" data-pk="ok"${ps.length?"":" disabled"}>Done</button></div>`;
   el.onclick=ev=>{
-    const rp=ev.target.closest("[data-rmp]");if(rp){s.pids=s.pids.filter(x=>x!==rp.dataset.rmp);render();pickBar();return}
-    const rv=ev.target.closest("[data-rmv]");if(rv){s.saved.splice(+rv.dataset.rmv,1);render();pickBar();return}
+    const rk=ev.target.closest("[data-rmk]");if(rk){ps.splice(+rk.dataset.rmk,1);render();pickBar();return}
     const b=ev.target.closest("[data-pk]");if(!b)return;const k=b.dataset.pk;
-    if(k==="more"){s.saved.push(pickVisitNow(s));s.a=s.b=null;s.pids=[];render();pickBar()}
-    else if(k==="ok")endPick(true);else if(k==="x")endPick(false);
-    else{const st=pickState;endPick(false);pickRange(st.a||st.a0,st.b||st.b0,(a,b2)=>st.ctx.multi?st.done([{start:a,end:b2}]):st.done(a,b2,null),st.ctx)}};
+    if(k==="ok")endPick(true);else if(k==="x")endPick(false);
+    else{const st=pickState;endPick(false);pickRange(st.a0,st.b0,(a,b2)=>st.ctx.multi?st.done([{start:a,end:b2}]):st.done(a,b2,null),st.ctx)}};
 }
 function endPick(ok){
-  const s=pickState;if(!s)return;pickState=null;$("#pickbar")?.remove();document.body.classList.remove("picking");
+  const s=pickState;if(!s)return;const list=ok?pickedVisits():[];pickState=null;$("#pickbar")?.remove();document.body.classList.remove("picking");
   view=s.prevView;focus=s.prevFocus;$("#modal").hidden=false;render();
-  if(!ok)return;const list=s.saved.concat(s.a?[pickVisitNow(s)]:[]);if(!list.length)return;
-  if(s.ctx.multi)s.done(list);else s.done(list[0].start,list[0].end,list[0].who||null);
+  if(!list.length)return;
+  if(s.ctx.multi)s.done(list);
+  else{const a=list.reduce((m,v)=>v.start<m?v.start:m,list[0].start),b=list.reduce((m,v)=>v.end>m?v.end:m,list[0].end),w=[...new Set(list.flatMap(v=>v.who||[]))];s.done(a,b,w.length?w:null)}
 }
+
 
 function modal(inner,label){
   $("#modal").hidden=false;$("#modal").innerHTML=`<div class="scrim" id="scrim"><form class="dlg" id="frm" aria-label="${label}">${inner}</form></div>`;
@@ -755,7 +773,7 @@ function editItem(job,k,i){
   let who=isV?whoOf(job,it).slice():[],whoTouched=false;
   const warnUpd=()=>{if(!isV)return;const t=st==="done"?"":clashText(who,$("#i-s").value,$("#i-e").value,{j:job.id,vi:i});const w=$("#i-warn");w.innerHTML=t;w.hidden=!t};
   if(isV){wireWho($("#i-who"),who,s=>{who=s;whoTouched=true;warnUpd()},()=>({days:daysOf($("#i-s").value,$("#i-e").value),skip:{j:job.id,vi:i}}));warnUpd()}
-  if(isV)$("#i-dr").onclick=()=>pickOnSchedule($("#i-s").value,$("#i-e").value,(a,b,w)=>{if(w){who.splice(0,who.length,...w);whoTouched=true}$("#i-s").value=a;$("#i-e").value=b;$("#i-dr").innerHTML=`<span>${rangeText(a,b)}</span><span class="wdn">${jobDays({visits:[{start:a,end:b}]}).size} work days</span>`;$("#i-who").refresh();warnUpd()},{skip:{j:job.id,vi:i},who,title:refTitle(job)+(it.label?" · "+it.label:"")});
+  if(isV)$("#i-dr").onclick=()=>pickOnSchedule($("#i-s").value,$("#i-e").value,(a,b,w)=>{if(w){who.splice(0,who.length,...w);whoTouched=true}$("#i-s").value=a;$("#i-e").value=b;$("#i-dr").innerHTML=`<span>${rangeText(a,b)}</span><span class="wdn">${jobDays({visits:[{start:a,end:b}]}).size} work days</span>`;$("#i-who").refresh();warnUpd()},{skip:{j:job.id,vi:i},who,short:job.title,title:refTitle(job)+(it.label?" · "+it.label:"")});
   $("#i-cancel").onclick=closeModal;
   $("#i-job").onclick=()=>{closeModal();openForm(job)};
   let armed=false;const del=$("#i-del");
@@ -849,11 +867,11 @@ function openForm(job,preset){
     const t={visits:j.visits};$("#f-wd").textContent=`${jobDays(t).size} work days across ${j.visits.length} visit${j.visits.length>1?"s":""}`};
   $("#vlist").addEventListener("change",e=>{const r=e.target.closest(".lrow");if(e.target.classList.contains("vs")){const en=r.querySelector(".ve");if(!en.value||en.value<e.target.value)en.value=e.target.value}wd()});
   // first picked visit replaces this one; any extra visits are added after it
-  const pickVisit=i=>{pull();const v=j.visits[i];pickOnSchedule(v.start,v.end,list=>{pull();list.forEach((x,k)=>{if(k===0){Object.assign(j.visits[i],{start:x.start,end:x.end});if(x.who)j.visits[i].who=x.who}else j.visits.push({label:"",status:"booked",...x})});draw()},{multi:true,skip:{j:j.id,vi:i},title:($("#f-title").value.trim()||"new job")+(j.visits.length>1?` · visit ${i+1}`:"")})};
+  const pickVisit=i=>{pull();const v=j.visits[i];pickOnSchedule(v.start,v.end,list=>{pull();list.forEach((x,k)=>{if(k===0){Object.assign(j.visits[i],{start:x.start,end:x.end});if(x.who)j.visits[i].who=x.who}else j.visits.push({label:"",status:"booked",...x})});draw()},{multi:true,short:$("#f-title").value.trim()||"New job",skip:{j:j.id,vi:i},title:($("#f-title").value.trim()||"new job")+(j.visits.length>1?` · visit ${i+1}`:"")})};
   $("#vlist").addEventListener("click",e=>{const pk=e.target.closest("[data-pick]");if(pk){pickVisit(+pk.dataset.pick);return}
     const b=e.target.closest("[data-rmv]");if(!b)return;pull();j.visits.splice(+b.dataset.rmv,1);draw()});
   $("#elist").addEventListener("click",e=>{const b=e.target.closest("[data-rme]");if(!b)return;pull();j.events.splice(+b.dataset.rme,1);draw()});
-  $("#add-v").onclick=()=>{pull();const last=j.visits[j.visits.length-1];const s=last&&last.end?addDays(last.end,7):TODAY;pickOnSchedule(s,null,list=>{pull();list.forEach(x=>j.visits.push({label:"",status:"booked",...x}));draw()},{multi:true,title:($("#f-title").value.trim()||"new job")+" · new visit"})};
+  $("#add-v").onclick=()=>{pull();const last=j.visits[j.visits.length-1];const s=last&&last.end?addDays(last.end,7):TODAY;pickOnSchedule(s,null,list=>{pull();list.forEach(x=>j.visits.push({label:"",status:"booked",...x}));draw()},{multi:true,short:$("#f-title").value.trim()||"New visit",title:($("#f-title").value.trim()||"new job")+" · new visit"})};
   $("#add-e").onclick=()=>{pull();j.events.push({date:(j.visits[0]&&j.visits[0].start)||TODAY,label:"",status:"booked"});draw();document.querySelector("#elist .lrow:last-child .el").focus()};
   $("#f-colors").addEventListener("click",e=>{const b=e.target.closest("[data-c]");if(!b)return;j.color=b.dataset.c;document.querySelectorAll("#f-colors button").forEach(x=>x.setAttribute("aria-pressed",String(x===b)))});
   let crew=(Array.isArray(j.crew)?j.crew:[owner().id]).filter(id=>pById(id)),crewTouched=false;
@@ -886,15 +904,12 @@ function openForm(job,preset){
 // board interactions
 const board=$("#board");
 board.addEventListener("click",e=>{
-  if(!pickState)return;const s=pickState;
-  const nameCell=e.target.closest(".prow[data-pid] .name");
-  if(nameCell){e.stopImmediatePropagation();e.preventDefault();const id=nameCell.closest(".prow").dataset.pid;s.pids=s.pids.includes(id)?s.pids.filter(x=>x!==id):s.pids.concat(id);render();pickBar();return}
-  const days=e.target.closest(".days");if(!days)return;
+  if(!pickState)return;
+  const days=e.target.closest(".days");if(!days||e.target.closest(".row.head"))return;
   e.stopImmediatePropagation();e.preventDefault();
   if(suppressClick){suppressClick=false;return} // that was a drag to move around, not a tap
-  const d=addDays(start,dayAt(days,e.clientX)),row=e.target.closest(".prow[data-pid]");
-  if(row&&!s.pids.includes(row.dataset.pid))s.pids.push(row.dataset.pid);
-  if(!s.a||s.b){s.a=d;s.b=null}else if(d<s.a){s.a=d}else s.b=d;
+  const row=e.target.closest(".prow");if(!row)return;
+  pickTap(row.dataset.pid||null,addDays(start,dayAt(days,e.clientX)));
   render();pickBar();
 },true);
 // slim the job column while the day grid is scrolled sideways (phones only, via CSS)
