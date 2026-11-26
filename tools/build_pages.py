@@ -78,13 +78,15 @@ function sampleJobs(){
       notes:"Quote sent. Waiting on approval.",visits:[V(w(4,1),w(4,4),"Deck build",["s_liam","s_josh"],"tentative")]}),
     J("def","465","Defects – townhouses","c5",{client:"Harbour Builders",address:"Lots 1–4, 2 Sample St, Enoggera QLD",contactName:"Rob",contactPhone:"0400 000 105",
       notes:"Defect list from handover. Doors sticking, two cupboard hinges.",visits:[V(w(1,4),w(1,4),"Defects",[])]}),
-    J("leave",null,"Annual leave – Ben","c6",{crew:["s_ben"],notes:"Ben away.",visits:[V(w(4,0),w(4,4),"",["s_ben"])]}),
     J("old","450","Front door replacement","c2",{client:"Ann Cole",address:"1 Old St, Red Hill QLD",contactName:"Ann Cole",contactPhone:"0400 000 110",archived:true,archivedAt:addDays(TODAY,-20),
       notes:"Finished and paid.",visits:[V(w(-4,1),w(-4,2),"Install",["p_me"],"done")]})
   ];
 }
 $("#loadSample").onclick=()=>{
   SAMPLE_PEOPLE.forEach(sp=>{const ex=pById(sp.id);if(ex)Object.assign(ex,sp);else people.push({...sp})});
+  // sample leave (stored on the person, not as a job)
+  {const m=mondayOf(TODAY),w=(wk,day)=>addDays(m,wk*7+day),L={s_ben:[{id:"sl1",start:w(4,0),end:w(4,4),type:"leave",note:"Bali"}],s_liam:[{id:"sl2",start:w(1,4),end:w(1,4),type:"rdo",note:""}],s_josh:[{id:"sl3",start:w(0,2),end:w(0,2),type:"sick",note:"Dentist"}]};
+   Object.entries(L).forEach(([id,l])=>{const p=pById(id);if(p)p.leave=l})}
   if(owner().id==="p_me"&&owner().name==="Me"){owner().name="Zac";owner().ini="Z"}people=normPeople(people);savePeople();
   if(!settings.prefix||settings.prefix==="E-repair "){settings=normSettings({...settings,prefix:"E-repair ",next:Math.max(settings.next,466)});saveSettings()}
   // replace any earlier sample jobs with the current set

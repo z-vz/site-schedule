@@ -106,6 +106,21 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
 .pchip{flex:0 0 auto;white-space:nowrap}
 .bd .more-n{font-size:8.5px;font-weight:700;padding:0 2px;line-height:15px}
 @media (max-width:640px){.chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-inline:-10px;padding-inline:10px}.chips::-webkit-scrollbar{display:none}}
+.ast{font-size:10.5px;font-weight:600;border-radius:999px;padding:1px 6px;margin-left:2px;white-space:nowrap}
+.ast.free{background:color-mix(in srgb,var(--c1) 16%,transparent);color:var(--c1)}
+.ast.part{background:color-mix(in srgb,var(--c3) 18%,transparent);color:var(--c3)}
+.ast.booked{background:color-mix(in srgb,var(--c5) 14%,transparent);color:var(--c5)}
+.ast.leave{background:var(--weekend);color:var(--muted)}
+.rp-who{font-size:12px;display:grid;gap:2px;border-top:1px solid var(--line);padding-top:6px}
+.rp-who b{font-weight:600}.rp-who .f{color:var(--c1)}.rp-who .p{color:var(--c3)}.rp-who .x{color:var(--c5)}.rp-who .l{color:var(--muted)}
+.rp-g button{position:relative}
+.rp-g button .fd{position:absolute;left:0;right:0;bottom:3px;font-size:8px;line-height:1;letter-spacing:1px;color:var(--c1);font-family:var(--body)}
+.rp-g button .fd.z{color:var(--c5)}
+.rp-g button.a .fd,.rp-g button.b .fd{color:var(--accent-ink)}
+.lv{position:absolute;top:2px;bottom:2px;z-index:2;border-radius:4px;border:1px dashed var(--line-strong);background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--muted) 16%,transparent) 0 5px,transparent 5px 10px),var(--weekend);color:var(--muted);font-size:10.5px;font-weight:600;display:flex;align-items:center;padding:0 6px;overflow:hidden;white-space:nowrap;cursor:pointer}
+.lv:hover{border-color:var(--ink);color:var(--ink)}
+.lvj{top:0;bottom:0;border-radius:0;border-width:0 1px;opacity:.9}
+.pmenu{position:fixed;z-index:80}
 .pchip.mgr{padding:3px 10px;border-style:dashed;color:var(--muted)}
 .av{width:18px;height:18px;border-radius:50%;color:#fff;font-size:9.5px;font-weight:700;display:inline-grid;place-items:center;flex:0 0 auto;line-height:1;letter-spacing:0}
 .bar .bd{display:flex;gap:1px;flex:0 0 auto;padding-left:3px;pointer-events:none}
@@ -288,7 +303,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
   <header>
     <div>
       <h1>Site Schedule</h1>
-      <div class="sub">Plan jobs across the weeks ahead. Scroll sideways through time, or use Go to date. Hold a job name and drag to set priority. Switch to People to see who is on what. Use ⋯ to print, and for Settings. Drag a bar to move it, drag its ends to change dates. Click an empty day on a job’s line to add another visit or a notification. Click a bar or ◆ to set its status. Pinch (or Ctrl + scroll) to zoom.</div>
+      <div class="sub">Plan jobs across the weeks ahead. Scroll sideways through time, or use Go to date. Hold a job name and drag to set priority. Switch to People to see who is on what. Use ⋯ to print, add leave, and for Settings. Right-click (or press and hold) a name to add leave. Drag a bar to move it, drag its ends to change dates. Click an empty day on a job’s line to add another visit or a notification. Click a bar or ◆ to set its status. Pinch (or Ctrl + scroll) to zoom.</div>
     </div>
     <div class="tools">
       <button id="today">Today</button>
@@ -304,6 +319,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
           <button role="menuitem" data-act="print">Print 2-week schedule (PDF)</button>
           <button role="menuitem" data-act="sort" class="msort">Sort</button>
           <hr><button role="menuitem" data-act="people">People &amp; resources</button>
+          <button role="menuitem" data-act="leave">Add leave…</button>
           <button role="menuitem" data-act="archive">Archived jobs</button>
           <button role="menuitem" data-act="settings">Settings</button>
         </div></div>
@@ -393,12 +409,15 @@ function reorder(id,to){
 // Nothing is rewritten for old jobs: they simply show as yours until you change them.
 const PCOL=["#1E2622","#C2531B","#2C6E8F","#2F7A5E","#8A4F9E","#B0791A","#B5453A","#5B6770"];
 const PTYPE={staff:"Staff",sub:"Subcontractor",equip:"Equipment"};
+// leave lives on each person (in the people record), never as a job
+const LTYPE={leave:"Annual leave",rdo:"RDO",sick:"Sick",other:"Away"};
 let focus=null,people=[],view=ls.get("ss.view")==="people"?"people":"jobs",hidden=new Set(ls.get("ss.hidden")||[]);
 function normPeople(list){
   let l=Array.isArray(list)?list.filter(p=>p&&p.id&&p.name):[];
   if(!l.length)l=[{id:"p_me",name:"Me",owner:true}];
   if(!l.some(p=>p.owner))l[0].owner=true;
-  return l.map((p,i)=>({...p,ini:String(p.ini||p.name.trim()[0]||"?").slice(0,2).toUpperCase(),color:p.color||PCOL[i%PCOL.length],type:PTYPE[p.type]?p.type:"staff"}));
+  return l.map((p,i)=>({...p,ini:String(p.ini||p.name.trim()[0]||"?").slice(0,2).toUpperCase(),color:p.color||PCOL[i%PCOL.length],type:PTYPE[p.type]?p.type:"staff",
+    leave:(Array.isArray(p.leave)?p.leave:[]).filter(x=>x&&x.start).map(x=>({id:x.id||"l"+Math.random().toString(36).slice(2,8),start:x.start,end:x.end&&x.end>=x.start?x.end:x.start,type:LTYPE[x.type]?x.type:"leave",note:x.note||""})).sort((a,b)=>a.start.localeCompare(b.start))}));
 }
 const owner=()=>people.find(p=>p.owner)||people[0];
 const pById=id=>people.find(p=>p.id===id);
@@ -434,22 +453,79 @@ function openSettings(){
   f.addEventListener("submit",e=>{e.preventDefault();settings=normSettings({biz:$("#st-biz").value.trim()||"Evolv Projects",prefix:$("#st-pre").value,next:$("#st-next").value});saveSettings();closeModal();render();setStatus("Settings saved")});
 }
 // every booked or tentative visit a person is on, day by day (for clashes and free days)
-function personDays(pid,skip){const m=new Map();live().forEach(j=>j.visits.forEach((v,vi)=>{if(v.status==="done"||(skip&&skip.j===j.id&&skip.vi===vi))return;if(!whoOf(j,v).includes(pid))return;for(let d=v.start;d<=v.end;d=addDays(d,1)){if(!m.has(d))m.set(d,[]);m.get(d).push({j,v,vi})}}));return m}
+function personDays(pid,skip){const m=new Map(),add=(d,x)=>{if(!m.has(d))m.set(d,[]);m.get(d).push(x)};
+  live().forEach(j=>j.visits.forEach((v,vi)=>{if(v.status==="done"||(skip&&skip.j===j.id&&(skip.vi==null||skip.vi===vi)))return;if(!whoOf(j,v).includes(pid))return;for(let d=v.start;d<=v.end;d=addDays(d,1))add(d,{j,v,vi})}));
+  ((pById(pid)||{}).leave||[]).forEach(l=>{for(let d=l.start;d<=l.end;d=addDays(d,1))add(d,{leave:l})});
+  return m}
+// how free is a person over some days (weekdays only unless the days are all weekend)
+function avail(pid,dayList,skip){
+  let days=dayList.filter(isWD);if(!days.length)days=dayList.slice();const m=personDays(pid,skip);
+  let busy=0,lv=0;const why=new Map();
+  days.forEach(d=>{const l=m.get(d)||[];if(!l.length)return;busy++;if(l.some(x=>x.leave))lv++;
+    l.forEach(x=>{const k=x.leave?LTYPE[x.leave.type]:x.j.title;if(!why.has(k))why.set(k,[]);why.get(k).push(d)})});
+  const st=!days.length||!busy?"free":lv===days.length?"leave":busy===days.length?"booked":"part";
+  const label={free:"Free",part:`Busy ${busy}/${days.length}`,booked:"Booked",leave:LTYPE[(m.get(days.find(d=>(m.get(d)||[]).some(x=>x.leave)))||[]).find(x=>x.leave)?.leave.type]||"On leave"}[st];
+  return {st,label,busy,n:days.length,why:[...why].map(([k,ds])=>`${k} ${ds.length===1?fmt(ds[0]):fmt(ds[0])+" – "+fmt(ds[ds.length-1])}`).join("; ")};
+}
+const daysOf=(a,b)=>{const o=[];if(!a)return o;for(let d=a;d<=(b||a);d=addDays(d,1))o.push(d);return o};
 function clashDays(pid){const out=[];personDays(pid).forEach((l,d)=>{if(l.length>1)out.push(d)});return out.sort()}
-function whoChips(sel,id){return activePeople().concat(people.filter(p=>p.archived&&sel.includes(p.id))).map(p=>`<button type="button" class="pc" data-p="${p.id}" aria-pressed="${sel.includes(p.id)}">${avatar(p)}${esc(p.name)}${p.type!=="staff"?` · ${PTYPE[p.type].toLowerCase()}`:""}</button>`).join("")+`<button type="button" class="pc add" data-padd="${id}">+ Person</button>`}
+function whoChips(sel,id,rng){
+  const ORD={free:0,part:1,booked:2,leave:3};
+  let list=activePeople().concat(people.filter(p=>p.archived&&sel.includes(p.id))).map(p=>({p,a:rng&&rng.days.length?avail(p.id,rng.days,rng.skip):null}));
+  if(rng&&rng.days.length)list.sort((x,y)=>ORD[x.a.st]-ORD[y.a.st]);
+  return list.map(({p,a})=>`<button type="button" class="pc" data-p="${p.id}" aria-pressed="${sel.includes(p.id)}"${a&&a.why?` title="${esc(a.why)}"`:""}>${avatar(p)}${esc(p.name)}${p.type!=="staff"&&!/·/.test(p.name)?` · ${PTYPE[p.type].toLowerCase()}`:""}${a?`<span class="ast ${a.st}">${esc(a.label)}</span>`:""}</button>`).join("")+`<button type="button" class="pc add" data-padd="${id}">+ Person</button>`}
 // wire a "who" chip group; onChange gets the new selection
-function wireWho(el,sel,onChange){
-  el.innerHTML=whoChips(sel,el.id);
+function wireWho(el,sel,onChange,getRange){
+  el.refresh=()=>{el.innerHTML=whoChips(sel,el.id,getRange?getRange():null)};el.refresh();
   el.onclick=e=>{const c=e.target.closest("[data-p]");if(c){const id=c.dataset.p;const i=sel.indexOf(id);i<0?sel.push(id):sel.splice(i,1);c.setAttribute("aria-pressed",String(i<0));onChange(sel);return}
     if(e.target.closest("[data-padd]")){const box=document.createElement("span");box.className="pc-new";box.innerHTML=`<input placeholder="Name, e.g. Ben" aria-label="New person's name"><button type="button">Add</button>`;e.target.closest("[data-padd]").replaceWith(box);
-      const inp=box.querySelector("input");inp.focus();const add=()=>{const n=inp.value.trim();if(!n)return;const p=normPeople([{id:"p"+Date.now().toString(36),name:n}])[0];p.owner=false;p.color=PCOL[people.length%PCOL.length];people.push(p);savePeople();sel.push(p.id);wireWho(el,sel,onChange);onChange(sel);render()};
+      const inp=box.querySelector("input");inp.focus();const add=()=>{const n=inp.value.trim();if(!n)return;const p=normPeople([{id:"p"+Date.now().toString(36),name:n}])[0];p.owner=false;p.color=PCOL[people.length%PCOL.length];people.push(p);savePeople();sel.push(p.id);wireWho(el,sel,onChange,getRange);onChange(sel);render()};
       box.querySelector("button").onclick=add;inp.addEventListener("keydown",k=>{if(k.key==="Enter"){k.preventDefault();k.stopPropagation();add()}})}};
 }
 function clashText(pids,a,b,skip){
-  const out=[];pids.forEach(pid=>{const m=personDays(pid,skip);const hit=new Map();for(let d=a;d<=b;d=addDays(d,1))(m.get(d)||[]).forEach(x=>{const k=x.j.id;if(!hit.has(k))hit.set(k,{j:x.j,days:[]});hit.get(k).days.push(d)});
-    hit.forEach(({j,days})=>out.push(`⚠ ${esc(pById(pid).name)} is also on <b>${esc(j.title)}</b> ${days.length===1?"on "+fmt(days[0]):fmt(days[0])+" – "+fmt(days[days.length-1])}`))});
+  const out=[];pids.forEach(pid=>{const m=personDays(pid,skip);const hit=new Map();for(let d=a;d<=b;d=addDays(d,1))(m.get(d)||[]).forEach(x=>{const k=x.leave?"L"+x.leave.id:x.j.id;if(!hit.has(k))hit.set(k,{x,days:[]});hit.get(k).days.push(d)});
+    hit.forEach(({x,days})=>{const when=days.length===1?"on "+fmt(days[0]):fmt(days[0])+" – "+fmt(days[days.length-1]);
+      out.push(x.leave?`⚠ ${esc(pById(pid).name)} is on <b>${esc(LTYPE[x.leave.type].toLowerCase())}</b> ${when}`:`⚠ ${esc(pById(pid).name)} is also on <b>${esc(x.j.title)}</b> ${when}`)})});
   return out.join("<br>");
 }
+function openLeave(pid,lid,preset){
+  const p0=pid&&pById(pid);let l=p0&&lid?(p0.leave||[]).find(x=>x.id===lid):null;const isNew=!l;
+  let who=pid||(focus||owner().id),a=l?l.start:(preset||TODAY),b=l?l.end:(preset||TODAY),type=l?l.type:"leave";
+  const f=modal(`<h2>${isNew?"Add leave":"Leave"}</h2>
+    <div class="f"><label for="lv-p">Person</label><select id="lv-p">${activePeople().map(p=>`<option value="${p.id}"${p.id===who?" selected":""}>${esc(p.name)}</option>`).join("")}</select></div>
+    <div class="f"><label>Type</label><div class="stat" id="lv-t">${Object.keys(LTYPE).map(k=>`<button type="button" data-t="${k}" aria-pressed="${k===type}">${LTYPE[k]}</button>`).join("")}</div></div>
+    <div class="f"><label>Dates</label><button type="button" class="dr" id="lv-dr"></button></div>
+    <div class="f"><label for="lv-n">Note</label><input id="lv-n" value="${esc(l?l.note:"")}" placeholder="Optional, e.g. Bali trip"></div>
+    <div class="warn" id="lv-w" hidden></div>
+    <div class="acts"><div>${isNew?"":`<button type="button" class="danger" id="lv-del">Delete</button>`}</div><div><button type="button" id="lv-c">Cancel</button><button type="submit" class="primary">${isNew?"Add leave":"Save"}</button></div></div>`,"Leave");
+  const upd=()=>{$("#lv-dr").innerHTML=`<span>${rangeText(a,b)}</span><span class="wdn">${jobDays({visits:[{start:a,end:b}]}).size} work days</span>`;
+    // jobs already booked for this person on those days
+    const m=personDays(who),hits=new Map();daysOf(a,b).forEach(d=>(m.get(d)||[]).forEach(x=>{if(x.leave)return;if(!hits.has(x.j.id))hits.set(x.j.id,{j:x.j,ds:[]});hits.get(x.j.id).ds.push(d)}));
+    const w=$("#lv-w");w.innerHTML=[...hits.values()].map(({j,ds})=>`⚠ ${esc(pById(who).name)} is booked on <b>${esc(refTitle(j))}</b> ${ds.length===1?fmt(ds[0]):fmt(ds[0])+" – "+fmt(ds[ds.length-1])}`).join("<br>");w.hidden=!hits.size};
+  $("#lv-p").onchange=e=>{who=e.target.value;upd()};
+  $("#lv-t").onclick=e=>{const t=e.target.closest("[data-t]");if(!t)return;type=t.dataset.t;$("#lv-t").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",String(x===t)))};
+  $("#lv-dr").onclick=()=>pickRange(a,b,(x,y)=>{a=x;b=y;upd()},{noWho:true});
+  $("#lv-c").onclick=closeModal;
+  if(!isNew){let armed=false;$("#lv-del").onclick=e=>{if(!armed){armed=true;e.target.textContent="Tap again to delete";return}p0.leave=p0.leave.filter(x=>x.id!==lid);savePeople();closeModal();render();setStatus("Leave deleted")}}
+  f.addEventListener("submit",e=>{e.preventDefault();
+    if(l&&who!==pid){p0.leave=p0.leave.filter(x=>x.id!==lid);l=null}
+    const p=pById(who);p.leave=p.leave||[];const rec={id:l?l.id:"l"+Date.now().toString(36),start:a,end:b,type,note:$("#lv-n").value.trim()};
+    if(l)Object.assign(l,rec);else p.leave.push(rec);p.leave.sort((x,y)=>x.start.localeCompare(y.start));
+    savePeople();closeModal();render();setStatus(`${LTYPE[type]} saved for ${p.name}`)});
+  upd();
+}
+// right-click (or long-press) a person's name: show schedule, add leave, edit people
+function personMenu(pid,x,y){
+  closePersonMenu();const p=pById(pid);if(!p)return;
+  const m=document.createElement("div");m.className="menu pmenu";m.id="pmenu";m.setAttribute("role","menu");
+  m.innerHTML=`${view==="jobs"?`<button role="menuitem" data-pm="focus">${focus===pid?"Show everyone":"Show "+esc(p.name)+"’s schedule"}</button>`:""}<button role="menuitem" data-pm="leave">Add leave for ${esc(p.name)}…</button>${(p.leave||[]).filter(l=>l.end>=TODAY).slice(0,4).map(l=>`<button role="menuitem" data-pm="edit" data-lid="${l.id}">${esc(LTYPE[l.type])}: ${rangeText(l.start,l.end)}</button>`).join("")}<hr><button role="menuitem" data-pm="people">Edit people…</button>`;
+  document.body.appendChild(m);const r=m.getBoundingClientRect();
+  m.style.left=Math.max(8,Math.min(x,innerWidth-r.width-8))+"px";m.style.top=Math.max(8,Math.min(y,innerHeight-r.height-8))+"px";
+  m.onclick=e=>{const b=e.target.closest("[data-pm]");if(!b)return;closePersonMenu();const a=b.dataset.pm;
+    if(a==="focus"){focus=focus===pid?null:pid;render()}else if(a==="leave")openLeave(pid,null,null);else if(a==="edit")openLeave(pid,b.dataset.lid);else openPeople()};
+  m.querySelector("button").focus();
+}
+function closePersonMenu(){$("#pmenu")?.remove()}
 function openPeople(){
   let list=people.map(p=>({...p}));
   const row=(p,i)=>`<div class="pm-r${p.archived?" arch":""}" data-i="${i}"><button type="button" class="avb" data-col="${i}" title="Change colour">${avatar(p)}</button><input class="pn" value="${esc(p.name)}" aria-label="Name"><input class="pi" value="${esc(p.ini)}" maxlength="2" aria-label="Initials"><select class="pt" aria-label="Type">${Object.keys(PTYPE).map(k=>`<option value="${k}"${k===p.type?" selected":""}>${PTYPE[k]}</option>`).join("")}</select>${p.owner?`<span class="own">You</span>`:`<button type="button" class="small" data-arch="${i}">${p.archived?"Restore":"Hide"}</button>`}</div>`;
@@ -520,7 +596,7 @@ function render(){
   const n4=addDays(TODAY,27),booked=new Set();
   live().forEach(j=>j.visits.forEach(v=>{if(v.status!=="booked"||!visVisit(j,v))return;for(let d=v.start;d<=v.end;d=addDays(d,1))if(isWD(d)&&d>=TODAY&&d<=n4)booked.add(d)}));
   let wdView=0;for(let d=TODAY;d<=n4;d=addDays(d,1))if(isWD(d))wdView++;
-  const pBooked=pid=>{let n=0;personDays(pid).forEach((l,d)=>{if(isWD(d)&&d>=TODAY&&d<=n4&&l.some(x=>x.v.status==="booked"))n++});return n};
+  const pBooked=pid=>{let n=0;personDays(pid).forEach((l,d)=>{if(isWD(d)&&d>=TODAY&&d<=n4&&l.some(x=>x.v&&x.v.status==="booked"))n++});return n};
   const upcoming=live().filter(j=>j.visits.some(v=>v.end>=TODAY&&v.status!=="done")).length;
   $("#summary").innerHTML=(view==="people"?""
     :focus?(()=>{const p=pById(focus),b=pBooked(focus),c=clashDays(focus).find(d=>d>=TODAY&&d<=n4);return `<span><b>${esc(p.name)}</b> · next 4 weeks (Mon–Fri):</span><span>Booked <b>${b} / ${wdView}</b></span><span>Free <b>${wdView-b}</b></span>${c?`<span class="unas-t">Clash ${fmt(c)}</span>`:""}`})():"")+`${jobs.length>live().length?`<button type="button" class="linkbtn" id="openArch">Archived (${jobs.length-live().length})</button>`:""}`;
@@ -547,6 +623,8 @@ function render(){
     const nv=j.visits.length,ne=j.events.length;
     const unas=j.visits.some(v=>!whoOf(j,v).length&&v.end>=TODAY);
     html+=`<div class="row${focus&&!j.visits.some(v=>onIt(j,v))?" dimrow":""}" data-id="${j.id}"><div class="name"><span class="rank">${idx+1}</span><div class="nm" data-edit="${j.id}" tabindex="0" role="button" aria-label="${esc(j.title)}. Press to edit, hold to drag, or Alt plus arrow keys to move" title="Tap to edit · hold to drag"><div class="t"><span class="dot" style="background:var(--${j.color})"></span><span style="overflow:hidden;text-overflow:ellipsis">${j.ref?`<span class="ref ref-t">${esc(j.ref)}</span>`:""}${esc(j.title)}</span>${j.example?'<span class="chip">Example</span>':""}</div><div class="s">${j.ref?`<span class="ref ref-s">${esc(j.ref)} · </span>`:""}${unas?`<span class="unas-t">Unassigned</span> · `:""}${j.client?esc(j.client)+" · ":""}${sortMode==="date"?`<span class="next">${nextLabel(j)}</span> · `:""}${jobDays(j).size} work days${nv>1?" · "+nv+" visits":""}</div></div></div><div class="days">${cells()}`;
+    if(focus&&view==="jobs")(pById(focus).leave||[]).forEach(l=>{if(l.end<start||l.start>end)return;const a=Math.max(0,diff(start,l.start)),b=Math.min(days-1,diff(start,l.end));
+      html+=`<div class="lv lvj" data-lv="${focus}|${l.id}" style="left:calc(${cx(0,a)});width:calc(${cx(a,b+1)})" title="${esc(pById(focus).name)}: ${esc(LTYPE[l.type])} ${rangeText(l.start,l.end)}">${idx===0?esc(LTYPE[l.type]):""}</div>`});
     j.visits.forEach((v,vi)=>{
       if(v.end<start||v.start>end)return;
       const a=Math.max(0,diff(start,v.start)),b=Math.min(days-1,diff(start,v.end));
@@ -585,6 +663,8 @@ function peopleRows(days,end,cells){
     const nextClash=clash.find(d=>d>=TODAY);
     const sub=p?(nextClash?`<span class="bad">Clash ${fmt(nextClash)}</span>`:`${free} free day${free===1?"":"s"}`)+(p.type!=="staff"?` · ${PTYPE[p.type]}`:""):"Nobody assigned";
     html+=`<div class="row prow" ${p?`data-pid="${p.id}"`:""} style="height:${h}px"><div class="name"><div class="nm" ${p?`data-editp="${p.id}" tabindex="0" role="button" title="Edit people"`:""}><div class="t">${p?avatar(p):""}<span style="overflow:hidden;text-overflow:ellipsis">${p?esc(p.name):"Unassigned"}</span></div><div class="s">${sub}</div></div></div><div class="days">${cells()}`;
+    if(p)(p.leave||[]).forEach(l=>{if(l.end<start||l.start>end)return;const a=Math.max(0,diff(start,l.start)),b=Math.min(days-1,diff(start,l.end));
+      html+=`<div class="lv" data-lv="${p.id}|${l.id}" style="${pos(a,b)}" title="${esc(p.name)}: ${esc(LTYPE[l.type])} ${rangeText(l.start,l.end)}${l.note?" — "+esc(l.note):""}">${esc(LTYPE[l.type])}${l.note?" · "+esc(l.note):""}</div>`});
     items.forEach(({j,v,vi,lane})=>{const a=Math.max(0,diff(start,v.start)),b=Math.min(days-1,diff(start,v.end));
       html+=`<div class="bar pv ${v.status==="tentative"?"tent":""} ${v.status==="done"?"done":""}${p?"":" unas"}" data-bar="${j.id}" data-v="${vi}" style="${pos(a,b)};top:${6+lane*21}px;background-color:var(--${j.color})" title="${esc(j.title)}${v.label?" — "+esc(v.label):""}: ${fmt(v.start)} – ${fmt(v.end)}"><span class="h l" data-h="l"></span><span class="lbl">${esc(j.title)}${v.label?" · "+esc(v.label):""}</span><span class="h r" data-h="r"></span></div>`});
     // red outline around each run of clash days
@@ -637,8 +717,8 @@ function editItem(job,k,i){
   $("#i-st").onclick=e=>{const b=e.target.closest("[data-st]");if(!b)return;st=b.dataset.st;$("#i-st").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",String(x===b)));warnUpd()};
   let who=isV?whoOf(job,it).slice():[],whoTouched=false;
   const warnUpd=()=>{if(!isV)return;const t=st==="done"?"":clashText(who,$("#i-s").value,$("#i-e").value,{j:job.id,vi:i});const w=$("#i-warn");w.innerHTML=t;w.hidden=!t};
-  if(isV){wireWho($("#i-who"),who,s=>{who=s;whoTouched=true;warnUpd()});warnUpd()}
-  if(isV)$("#i-dr").onclick=()=>pickRange($("#i-s").value,$("#i-e").value,(a,b)=>{$("#i-s").value=a;$("#i-e").value=b;$("#i-dr").innerHTML=`<span>${rangeText(a,b)}</span><span class="wdn">${jobDays({visits:[{start:a,end:b}]}).size} work days</span>`;warnUpd()});
+  if(isV){wireWho($("#i-who"),who,s=>{who=s;whoTouched=true;warnUpd()},()=>({days:daysOf($("#i-s").value,$("#i-e").value),skip:{j:job.id,vi:i}}));warnUpd()}
+  if(isV)$("#i-dr").onclick=()=>pickRange($("#i-s").value,$("#i-e").value,(a,b)=>{$("#i-s").value=a;$("#i-e").value=b;$("#i-dr").innerHTML=`<span>${rangeText(a,b)}</span><span class="wdn">${jobDays({visits:[{start:a,end:b}]}).size} work days</span>`;$("#i-who").refresh();warnUpd()},{skip:{j:job.id,vi:i}});
   $("#i-cancel").onclick=closeModal;
   $("#i-job").onclick=()=>{closeModal();openForm(job)};
   let armed=false;const del=$("#i-del");
@@ -652,11 +732,13 @@ function editItem(job,k,i){
 }
 
 // pick a start and end in one go: tap the first day, then the last day
-function pickRange(a0,b0,done){
+function pickRange(a0,b0,done,ctx){
+  ctx=ctx||{};const showWho=!ctx.noWho&&activePeople().length>1;
+  const staff=activePeople().filter(p=>p.type==="staff"),maps=showWho?new Map(staff.map(p=>[p.id,personDays(p.id,ctx.skip)])):null;
   let a=a0||null,b=b0||null,view=(a||TODAY).slice(0,7)+"-01";
   const el=document.createElement("div");el.className="rp-scrim";
   el.innerHTML=`<div class="rp" role="dialog" aria-label="Pick dates"><div class="rp-h"><button type="button" data-nav="-1" aria-label="Previous month">‹</button><b id="rp-m"></b><button type="button" data-nav="1" aria-label="Next month">›</button></div>
-    <div class="rp-g" id="rp-g"></div><div class="rp-s" id="rp-s"></div><div class="rp-hint" id="rp-hint"></div>
+    <div class="rp-g" id="rp-g"></div><div class="rp-s" id="rp-s"></div><div class="rp-hint" id="rp-hint"></div><div class="rp-who" id="rp-who" hidden></div>
     <div class="rp-a"><button type="button" data-x="1">Cancel</button><button type="button" class="primary" data-ok="1">Done</button></div></div>`;
   document.body.appendChild(el);
   const close=()=>el.remove();
@@ -667,12 +749,18 @@ function pickRange(a0,b0,done){
     let h=["Mo","Tu","We","Th","Fr","Sa","Su"].map(x=>`<div class="dn">${x}</div>`).join("")+"<div></div>".repeat(lead);
     for(let i=1;i<=dim;i++){const d=y+"-"+pad(mo+1)+"-"+pad(i);
       const c=[isWD(d)?"":"we",d===TODAY?"td":"",d===a?"a":"",d===b?"b":"",a&&b&&d>a&&d<b?"in":""].filter(Boolean).join(" ");
-      h+=`<button type="button" data-d="${d}" class="${c}" aria-label="${fmt(d)}">${i}</button>`}
+      let fd="";if(showWho&&isWD(d)&&d>=TODAY){const n=staff.filter(p=>!(maps.get(p.id).get(d)||[]).length).length;fd=`<span class="fd${n?"":" z"}" aria-hidden="true">${n?"•".repeat(Math.min(n,5)):"0"}</span>`}
+      h+=`<button type="button" data-d="${d}" class="${c}" aria-label="${fmt(d)}${fd?", "+(fd.includes(">0<")?"nobody":fd.split("•").length-1)+" staff free":""}">${i}${fd}</button>`}
     el.querySelector("#rp-g").innerHTML=h;
     const e=b||a;
     el.querySelector("#rp-s").innerHTML=a?`<b>${fmt(a)}</b> → <b>${b?fmt(b):"…"}</b>${e?` · ${jobDays({visits:[{start:a,end:e}]}).size} work days`:""}`:"";
     el.querySelector("#rp-hint").textContent=!a?"Tap the first day":!b?"Now tap the last day (or Done for one day)":"Tap a day to start again";
     el.querySelector("[data-ok]").disabled=!a;
+    const wb=el.querySelector("#rp-who");
+    if(showWho&&a){const ds=daysOf(a,b||a),g={free:[],part:[],booked:[],leave:[]};
+      activePeople().forEach(p=>{const x=avail(p.id,ds,ctx.skip);g[x.st].push(x.st==="part"?`${esc(p.name)} (${esc(x.why)})`:esc(p.name))});
+      wb.innerHTML=(g.free.length?`<span class="f"><b>Free:</b> ${g.free.join(", ")}</span>`:`<span class="x"><b>Nobody is free for all of it</b></span>`)+(g.part.length?`<span class="p"><b>Partly:</b> ${g.part.join("; ")}</span>`:"")+(g.booked.length?`<span class="x"><b>Booked:</b> ${g.booked.join(", ")}</span>`:"")+(g.leave.length?`<span class="l"><b>On leave:</b> ${g.leave.join(", ")}</span>`:"");wb.hidden=false}
+    else wb.hidden=true;
   };
   el.addEventListener("click",e=>{
     if(e.target===el||e.target.closest("[data-x]")){close();return}
@@ -713,7 +801,7 @@ function openForm(job,preset){
     j.visits=[...document.querySelectorAll("#vlist .lrow")].map(r=>({start:r.querySelector(".vs").value,end:r.querySelector(".ve").value,label:r.querySelector(".vl").value.trim(),status:r.querySelector(".vst").value,...(r.dataset.who?{who:JSON.parse(r.dataset.who)}:{})}));
     j.events=[...document.querySelectorAll("#elist .lrow")].map(r=>({date:r.querySelector(".ed").value,label:r.querySelector(".el").value.trim(),status:r.querySelector(".est").value}));
   };
-  const draw=()=>{
+  let draw=()=>{
     $("#vlist").innerHTML=j.visits.map(vRow).join("");
     $("#elist").innerHTML=j.events.length?j.events.map(eRow).join(""):`<div class="wd">None yet. Add deliveries, inspections or client meetings.</div>`;
     document.querySelectorAll("[data-rmv]").forEach(b=>b.disabled=j.visits.length<2);
@@ -723,7 +811,7 @@ function openForm(job,preset){
     if(!ok){$("#f-wd").textContent="Each visit’s finish must be on or after its start";return}
     const t={visits:j.visits};$("#f-wd").textContent=`${jobDays(t).size} work days across ${j.visits.length} visit${j.visits.length>1?"s":""}`};
   $("#vlist").addEventListener("change",e=>{const r=e.target.closest(".lrow");if(e.target.classList.contains("vs")){const en=r.querySelector(".ve");if(!en.value||en.value<e.target.value)en.value=e.target.value}wd()});
-  const pickVisit=i=>{pull();const v=j.visits[i];pickRange(v.start,v.end,(a,b)=>{pull();j.visits[i].start=a;j.visits[i].end=b;draw()})};
+  const pickVisit=i=>{pull();const v=j.visits[i];pickRange(v.start,v.end,(a,b)=>{pull();j.visits[i].start=a;j.visits[i].end=b;draw()},{skip:{j:j.id,vi:i}})};
   $("#vlist").addEventListener("click",e=>{const pk=e.target.closest("[data-pick]");if(pk){pickVisit(+pk.dataset.pick);return}
     const b=e.target.closest("[data-rmv]");if(!b)return;pull();j.visits.splice(+b.dataset.rmv,1);draw()});
   $("#elist").addEventListener("click",e=>{const b=e.target.closest("[data-rme]");if(!b)return;pull();j.events.splice(+b.dataset.rme,1);draw()});
@@ -731,7 +819,10 @@ function openForm(job,preset){
   $("#add-e").onclick=()=>{pull();j.events.push({date:(j.visits[0]&&j.visits[0].start)||TODAY,label:"",status:"booked"});draw();document.querySelector("#elist .lrow:last-child .el").focus()};
   $("#f-colors").addEventListener("click",e=>{const b=e.target.closest("[data-c]");if(!b)return;j.color=b.dataset.c;document.querySelectorAll("#f-colors button").forEach(x=>x.setAttribute("aria-pressed",String(x===b)))});
   let crew=(Array.isArray(j.crew)?j.crew:[owner().id]).filter(id=>pById(id)),crewTouched=false;
-  wireWho($("#f-crew"),crew,s=>{crew=s;crewTouched=true});
+  // availability for the crew = across this job's upcoming visits
+  const crewDays=()=>{const o=new Set();(j.visits||[]).forEach(v=>{if(v.status!=="done"&&v.start&&v.end)daysOf(v.start,v.end).forEach(d=>o.add(d))});return [...o].sort()};
+  wireWho($("#f-crew"),crew,s=>{crew=s;crewTouched=true},()=>({days:crewDays(),skip:{j:j.id}}));
+  const _draw=draw;draw=()=>{_draw();$("#f-crew").refresh&&$("#f-crew").refresh()};
   $("#f-cancel").onclick=closeModal;
   let armed=false;
   if(!isNew)$("#f-arch").onclick=()=>{closeModal();archive(j.id,true)};
@@ -799,6 +890,7 @@ document.addEventListener("click",e=>{
   const it=e.target.closest("[data-item]");if(it){editItem(byId(it.dataset.item),it.dataset.k,+it.dataset.i);return}
   const ed=e.target.closest("[data-edit]");if(ed){openForm(byId(ed.dataset.edit));return}
   if(e.target.closest("[data-new]")){openForm();return}
+  const lvb=e.target.closest("[data-lv]");if(lvb){const [pid,lid]=lvb.dataset.lv.split("|");openLeave(pid,lid);return}
   const fc=e.target.closest("[data-focus]");if(fc){const id=fc.dataset.focus;focus=focus===id?null:id;render();setStatus(focus?`Showing ${pById(focus).name}’s schedule. Tap their name again for everyone.`:"Showing everyone");return}
   const sh=e.target.closest("[data-show]");if(sh){const id=sh.dataset.show;hidden.has(id)?hidden.delete(id):hidden.add(id);ls.set("ss.hidden",[...hidden]);render();return}
   if(e.target.closest("#openPeople,[data-editp],[data-addp]")){openPeople();return}
@@ -968,6 +1060,10 @@ async function printSchedule(){
     es.forEach(e=>{const i=diff(p0,e.date),cx=colX[i]+cw(i)/2,cy=top+1.6;doc.setFillColor(...(e.status==="done"?[153,163,157]:[194,83,27]));
       doc.triangle(cx-1.4,cy,cx,cy-1.4,cx+1.4,cy,"F");doc.triangle(cx-1.4,cy,cx,cy+1.4,cx+1.4,cy,"F")});
   });
+  // leave in the period
+  const lvs=[];activePeople().forEach(p=>{if(who&&p.id!==who.id)return;(p.leave||[]).forEach(l=>{if(l.end>=p0&&l.start<=p1)lvs.push(`${p.name}: ${LTYPE[l.type]} ${rangeText(l.start<p0?p0:l.start,l.end>p1?p1:l.end)}`)})});
+  if(lvs.length){doc.setFontSize(8);doc.setTextColor(30,38,34);doc.setFont("helvetica","bold");txt("Leave:",M,H-M-4);doc.setFont("helvetica","normal");txt(fit(lvs.join("   ·   "),W-M*2-14),M+11,H-M-4)}
+  if(who)(who.leave||[]).forEach(l=>{if(l.end<p0||l.start>p1)return;const a=Math.max(0,diff(p0,l.start)),b=Math.min(13,diff(p0,l.end));doc.setFontSize(7);doc.setTextColor(102,112,106);txt(LTYPE[l.type],colX[a]+1,M+15+9+rowsH-1)});
   // legend
   doc.setFontSize(7);doc.setTextColor(102,112,106);
   txt("Solid = booked · Light dashed = tentative / quoted · Grey = done · Diamond = delivery / notice · Red outline = nobody assigned · Initials = who's on it",M,H-M+2);
@@ -1000,12 +1096,21 @@ function scrollToToday(){if(zoom!==1&&!board.style.getPropertyValue("--dayw")){c
 $("#today").onclick=scrollToToday;
 $("#jump").addEventListener("change",e=>{const d=e.target.value;if(!d)return;if(ensureRange(addDays(d,-1),d))render();goTo(addDays(d,-1),true);e.target.blur()});
 $("#add").onclick=()=>openForm();
+const pidOf=t=>{const c=t.closest("[data-focus],[data-show],[data-editp]");return c&&(c.dataset.focus||c.dataset.show||c.dataset.editp)};
+document.addEventListener("contextmenu",e=>{const pid=pidOf(e.target);if(!pid)return;e.preventDefault();personMenu(pid,e.clientX,e.clientY)});
+let lp=null;
+document.addEventListener("pointerdown",e=>{if(e.pointerType==="mouse")return;const pid=pidOf(e.target);if(!pid)return;const x=e.clientX,y=e.clientY;
+  lp={x,y,t:setTimeout(()=>{lp=null;suppressClick=true;setTimeout(()=>{suppressClick=false},500);try{navigator.vibrate&&navigator.vibrate(12)}catch(err){}personMenu(pid,x,y)},500)}});
+document.addEventListener("pointermove",e=>{if(lp&&Math.hypot(e.clientX-lp.x,e.clientY-lp.y)>8){clearTimeout(lp.t);lp=null}});
+["pointerup","pointercancel"].forEach(t=>document.addEventListener(t,()=>{if(lp){clearTimeout(lp.t);lp=null}}));
+document.addEventListener("click",e=>{if(suppressClick)return;if($("#pmenu")&&!e.target.closest("#pmenu"))closePersonMenu()},true);
+document.addEventListener("keydown",e=>{if(e.key!=="Escape")return;if($("#pmenu")){closePersonMenu();return}if(!document.querySelector(".rp-scrim")&&$("#modal").innerHTML)closeModal()});
 const menu=$("#menu"),moreBtn=$("#morebtn");
 const closeMenu=()=>{menu.hidden=true;moreBtn.setAttribute("aria-expanded","false")};
 moreBtn.onclick=e=>{e.stopPropagation();const open=menu.hidden;menu.hidden=!open;moreBtn.setAttribute("aria-expanded",String(open));
   menu.querySelector(".msort").textContent=sortMode==="date"?"Sort: by next visit ✓ (switch to manual)":"Sort: manual ✓ (switch to next visit)";menu.querySelector(".msort").hidden=view!=="jobs"};
 menu.onclick=e=>{const b=e.target.closest("[data-act]");if(!b)return;closeMenu();const a=b.dataset.act;
-  if(a==="print")printSchedule();else if(a==="settings")openSettings();else if(a==="people")openPeople();else if(a==="archive")openArchive();
+  if(a==="print")printSchedule();else if(a==="settings")openSettings();else if(a==="people")openPeople();else if(a==="archive")openArchive();else if(a==="leave")openLeave(null,null,null);
   else if(a==="sort"){sortMode=sortMode==="date"?"manual":"date";render()}};
 document.addEventListener("click",e=>{if(!menu.hidden&&!e.target.closest(".more"))closeMenu()});
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!menu.hidden)closeMenu()});
@@ -1065,13 +1170,15 @@ function sampleJobs(){
       notes:"Quote sent. Waiting on approval.",visits:[V(w(4,1),w(4,4),"Deck build",["s_liam","s_josh"],"tentative")]}),
     J("def","465","Defects – townhouses","c5",{client:"Harbour Builders",address:"Lots 1–4, 2 Sample St, Enoggera QLD",contactName:"Rob",contactPhone:"0400 000 105",
       notes:"Defect list from handover. Doors sticking, two cupboard hinges.",visits:[V(w(1,4),w(1,4),"Defects",[])]}),
-    J("leave",null,"Annual leave – Ben","c6",{crew:["s_ben"],notes:"Ben away.",visits:[V(w(4,0),w(4,4),"",["s_ben"])]}),
     J("old","450","Front door replacement","c2",{client:"Ann Cole",address:"1 Old St, Red Hill QLD",contactName:"Ann Cole",contactPhone:"0400 000 110",archived:true,archivedAt:addDays(TODAY,-20),
       notes:"Finished and paid.",visits:[V(w(-4,1),w(-4,2),"Install",["p_me"],"done")]})
   ];
 }
 $("#loadSample").onclick=()=>{
   SAMPLE_PEOPLE.forEach(sp=>{const ex=pById(sp.id);if(ex)Object.assign(ex,sp);else people.push({...sp})});
+  // sample leave (stored on the person, not as a job)
+  {const m=mondayOf(TODAY),w=(wk,day)=>addDays(m,wk*7+day),L={s_ben:[{id:"sl1",start:w(4,0),end:w(4,4),type:"leave",note:"Bali"}],s_liam:[{id:"sl2",start:w(1,4),end:w(1,4),type:"rdo",note:""}],s_josh:[{id:"sl3",start:w(0,2),end:w(0,2),type:"sick",note:"Dentist"}]};
+   Object.entries(L).forEach(([id,l])=>{const p=pById(id);if(p)p.leave=l})}
   if(owner().id==="p_me"&&owner().name==="Me"){owner().name="Zac";owner().ini="Z"}people=normPeople(people);savePeople();
   if(!settings.prefix||settings.prefix==="E-repair "){settings=normSettings({...settings,prefix:"E-repair ",next:Math.max(settings.next,466)});saveSettings()}
   // replace any earlier sample jobs with the current set
