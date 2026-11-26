@@ -28,6 +28,12 @@ Done so far:
 - The ⋯ menu also has People, Archived jobs, and Sort (the sort button moves there on phones).
 - Tidier with lots of jobs and people: the name row is one swipeable line on phones; "Coming up" is one scrolling row everywhere; short bars with several people show the first initial + count (for example "Z +2"); the People view drops the 4-week line, since it's already under each name.
 - Test site: a bigger sample (8 people including subbies and equipment, 13 jobs across six weeks).
+- **Availability**: Who's on it / Usual crew buttons show Free, Busy n/m, Booked or the leave type for the chosen dates, free people first. The date picker shows free-staff dots per day and a who's-free summary.
+- **Leave** (annual leave, RDO, sick, away): stored with the person, not as a job. Add it by right-clicking or long-pressing a name, or from the ⋯ menu. It shows in People view, and across Jobs view when that person is selected; click it to edit. It counts as busy for clashes and free days, and the PDF lists it.
+- **Pick on the schedule**: choosing visit dates switches to the People view. Tap a day in someone's row, then the end day in the same row. Each row is a visit (several people with the same dates merge into one visit). The picked days are bold orange boxes. "Use calendar instead" is still there.
+- **Job view**: right-click a job name or visit bar (or use the "Job view" link in the job form or visit editor) to see one job laid out like the People view, with its details at the top, other work greyed, clashes, an Unassigned row, a deliveries row and "+ Add visits".
+- **Allocations**: Employees / Subcontractors / Hire items, with a Filter button next to + Add job. Names and pickers are grouped by type.
+- Esc closes any dialog.
 - Fixes: month labels overlapped when the 1st fell on a weekend or midweek; the Cloudflare build script works with the current source again.
 
 Still planned: resizing visits on a phone, email notifications.
