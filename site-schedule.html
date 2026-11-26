@@ -111,6 +111,15 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
 .lv:hover{border-color:var(--ink);color:var(--ink)}
 .lvj{top:0;bottom:0;border-radius:0;border-width:0 1px;opacity:.9}
 .pmenu{position:fixed;z-index:80}
+.picksel{position:absolute;top:0;bottom:0;z-index:4;pointer-events:none;background:color-mix(in srgb,var(--accent) 16%,transparent);border-left:2px solid var(--accent);border-right:2px solid var(--accent)}
+.prow.picked .name{box-shadow:inset 4px 0 0 var(--accent)}
+.prow.picked{background:color-mix(in srgb,var(--accent) 7%,transparent)}
+.picking .board .cell,.picking .board .dh{cursor:pointer}
+.pickbar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:60;width:min(620px,calc(100% - 20px));background:var(--panel);border:2px solid var(--accent);border-radius:10px;box-shadow:0 12px 36px rgba(0,0,0,.28);padding:10px 12px;display:grid;gap:6px}
+.pickbar .pt{font-size:12px;color:var(--muted)}.pickbar .pt b{color:var(--ink)}
+.pickbar .ps{font-size:14px}.pickbar .ps b{font-family:var(--mono);font-weight:500}
+.pickbar .pa{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.pickbar .pa .grow{margin-right:auto}
 .pchip.mgr{padding:3px 10px;border-style:dashed;color:var(--muted)}
 .av{width:18px;height:18px;border-radius:50%;color:#fff;font-size:9.5px;font-weight:700;display:inline-grid;place-items:center;flex:0 0 auto;line-height:1;letter-spacing:0}
 .bar .bd{display:flex;gap:1px;flex:0 0 auto;padding-left:3px;pointer-events:none}
@@ -272,6 +281,8 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
   .board.slim .name .t>span:not(.dot){display:inline}
   .board.slim .name .t .dot{display:block;width:100%;height:3px;margin-bottom:2px}
   .board.slim .name .t .chip{display:none}
+  .board.slim .prow .name .t .av{display:none}
+  .picking .board{padding-bottom:150px}
   .board.slim .addrow .name{font-size:0}.board.slim .addrow .name::after{content:"+";font-size:18px;margin:auto}
   .todayline{transition:left .15s}
   .board{margin-inline:-10px;border-radius:0;border-left:0;border-right:0;max-height:calc(100vh - 140px)}
@@ -558,7 +569,7 @@ const colW=i=>isWD(addDays(start,i))?"var(--dayw)":"var(--wew)";
 const pos=(a,b)=>`left:calc(${cx(0,a)} + 2px);width:calc(${cx(a,b+1)} - 4px)`;
 const mkLeft=i=>`calc(${cx(0,i)} + ${colW(i)}/2 - 7px)`;
 // which day index the pointer is over, on one row's day grid
-function dayAt(daysEl,x){const cs=daysEl.querySelectorAll(".cell");if(!cs.length)return 0;
+function dayAt(daysEl,x){const cs=daysEl.querySelectorAll(".cell,.dh");if(!cs.length)return 0;
   for(let i=0;i<cs.length;i++){const r=cs[i].getBoundingClientRect();if(x>=r.left&&x<r.right)return i}
   const f=cs[0].getBoundingClientRect(),l=cs[cs.length-1].getBoundingClientRect(),w=36;
   return x<f.left?-Math.ceil((f.left-x)/w):cs.length-1+Math.ceil((x-l.right)/w)}
@@ -622,6 +633,7 @@ function render(){
   html+=view==="people"?`<div class="row addrow"><div class="name" data-addp="1" tabindex="0" role="button">+ Person</div><div class="days"></div></div>`
     :`<div class="row addrow"><div class="name" data-new="1" tabindex="0" role="button">+ New job</div><div class="days">${cells()}</div></div>`;
   const ti=diff(start,TODAY);
+  if(pickState&&pickState.a){const a=diff(start,pickState.a),b=diff(start,pickState.b||pickState.a);if(b>=0&&a<days)html+=`<div class="picksel" style="left:calc(var(--namew) + ${cx(0,Math.max(0,a))});width:calc(${cx(Math.max(0,a),Math.min(days-1,b)+1)})"></div>`}
   if(ti>=0&&ti<days)html+=`<div class="todayline" style="left:calc(var(--namew) + ${cx(0,ti)} + ${colW(ti)}/2 - 1px)"></div>`;
   const board=$("#board"),sl=board.scrollLeft;
   board.innerHTML=`<div class="grid">${html}</div>`+(live().length?"":`<div class="empty">No jobs yet. Click <b>+ Add job</b>, or click a day in the “New job” row to start a job on that date.</div>`);
@@ -643,7 +655,7 @@ function peopleRows(days,end,cells){
     let free=0,clash=[];if(p){const m=personDays(p.id);for(let d=TODAY;d<=n4;d=addDays(d,1))if(isWD(d)&&!(m.get(d)||[]).length)free++;clash=clashDays(p.id)}
     const nextClash=clash.find(d=>d>=TODAY);
     const sub=p?(nextClash?`<span class="bad">Clash ${fmt(nextClash)}</span>`:`${free} free day${free===1?"":"s"}`)+(p.type!=="staff"?` · ${PTYPE[p.type]}`:""):"Nobody assigned";
-    html+=`<div class="row prow" ${p?`data-pid="${p.id}"`:""} style="height:${h}px"><div class="name"><div class="nm" ${p?`data-editp="${p.id}" tabindex="0" role="button" title="Edit people"`:""}><div class="t">${p?avatar(p):""}<span style="overflow:hidden;text-overflow:ellipsis">${p?esc(p.name):"Unassigned"}</span></div><div class="s">${sub}</div></div></div><div class="days">${cells()}`;
+    html+=`<div class="row prow${p&&pickState&&pickState.pid===p.id?" picked":""}" ${p?`data-pid="${p.id}"`:""} style="height:${h}px"><div class="name"><div class="nm" ${p?`data-editp="${p.id}" tabindex="0" role="button" title="Edit people"`:""}><div class="t">${p?avatar(p):""}<span style="overflow:hidden;text-overflow:ellipsis">${p?esc(p.name):"Unassigned"}</span></div><div class="s">${sub}</div></div></div><div class="days">${cells()}`;
     if(p)(p.leave||[]).forEach(l=>{if(l.end<start||l.start>end)return;const a=Math.max(0,diff(start,l.start)),b=Math.min(days-1,diff(start,l.end));
       html+=`<div class="lv" data-lv="${p.id}|${l.id}" style="${pos(a,b)}" title="${esc(p.name)}: ${esc(LTYPE[l.type])} ${rangeText(l.start,l.end)}${l.note?" — "+esc(l.note):""}">${esc(LTYPE[l.type])}${l.note?" · "+esc(l.note):""}</div>`});
     items.forEach(({j,v,vi,lane})=>{const a=Math.max(0,diff(start,v.start)),b=Math.min(days-1,diff(start,v.end));
@@ -656,9 +668,31 @@ function peopleRows(days,end,cells){
   if(!rows.length)html+=`<div class="row"><div class="name"><div class="s">Everyone is hidden. Tick someone above.</div></div><div class="days">${cells()}</div></div>`;
   return html;
 }
-function closeModal(){$("#modal").innerHTML=""}
+function closeModal(){$("#modal").innerHTML="";$("#modal").hidden=false}
+// pick a visit's dates (and person) on the People view: the form tucks away until you're done
+let pickState=null;
+function pickOnSchedule(a0,b0,done,ctx){
+  ctx=ctx||{};pickState={a:null,b:null,pid:null,done,ctx,a0,b0,prevView:view,prevFocus:focus};
+  $("#modal").hidden=true;document.body.classList.add("picking");view="people";focus=null;
+  const at=a0||TODAY;if(ensureRange(addDays(at,-7),addDays(at,28)));render();goTo(addDays(at,-2),true);pickBar();
+}
+function pickBar(){
+  const s=pickState;if(!s)return;let el=$("#pickbar");if(!el){el=document.createElement("div");el.id="pickbar";el.className="pickbar";el.setAttribute("role","dialog");el.setAttribute("aria-label","Pick dates on the schedule");document.body.appendChild(el)}
+  const p=s.pid&&pById(s.pid),e=s.b||s.a;
+  el.innerHTML=`<div class="pt">Picking dates for <b>${esc(s.ctx.title||"this visit")}</b></div>
+    <div class="ps">${s.a?`<b>${fmt(s.a)}</b> → <b>${s.b?fmt(s.b):"…"}</b> · ${jobDays({visits:[{start:s.a,end:e}]}).size} work days${p?` · ${avatar(p)} ${esc(p.name)}`:""}`:"Tap the <b>first day</b> on the chart. Tap in a person’s row to put them on it."}</div>
+    <div class="pt">${!s.a?"":!s.b?"Now tap the last day, or Use for one day.":"Tap a day to start again, or a different row to change the person."}</div>
+    <div class="pa"><button type="button" class="grow" data-pk="cal">Use calendar instead</button><button type="button" data-pk="x">Cancel</button><button type="button" class="primary" data-pk="ok"${s.a?"":" disabled"}>Use these dates</button></div>`;
+  el.onclick=ev=>{const b=ev.target.closest("[data-pk]");if(!b)return;const k=b.dataset.pk;
+    if(k==="ok")endPick(true);else if(k==="x")endPick(false);else{const st=pickState;endPick(false);pickRange(st.a||st.a0,st.b||st.b0,(a,b2)=>st.done(a,b2,null),st.ctx)}};
+}
+function endPick(ok){
+  const s=pickState;if(!s)return;pickState=null;$("#pickbar")?.remove();document.body.classList.remove("picking");
+  view=s.prevView;focus=s.prevFocus;$("#modal").hidden=false;render();
+  if(ok&&s.a)s.done(s.a,s.b||s.a,s.pid?[s.pid]:null);
+}
 function modal(inner,label){
-  $("#modal").innerHTML=`<div class="scrim" id="scrim"><form class="dlg" id="frm" aria-label="${label}">${inner}</form></div>`;
+  $("#modal").hidden=false;$("#modal").innerHTML=`<div class="scrim" id="scrim"><form class="dlg" id="frm" aria-label="${label}">${inner}</form></div>`;
   $("#scrim").addEventListener("mousedown",e=>{if(e.target.id==="scrim")closeModal()});
   $("#frm").addEventListener("keydown",e=>{if(e.key==="Escape")closeModal()});
   return $("#frm");
@@ -699,7 +733,7 @@ function editItem(job,k,i){
   let who=isV?whoOf(job,it).slice():[],whoTouched=false;
   const warnUpd=()=>{if(!isV)return;const t=st==="done"?"":clashText(who,$("#i-s").value,$("#i-e").value,{j:job.id,vi:i});const w=$("#i-warn");w.innerHTML=t;w.hidden=!t};
   if(isV){wireWho($("#i-who"),who,s=>{who=s;whoTouched=true;warnUpd()},()=>({days:daysOf($("#i-s").value,$("#i-e").value),skip:{j:job.id,vi:i}}));warnUpd()}
-  if(isV)$("#i-dr").onclick=()=>pickRange($("#i-s").value,$("#i-e").value,(a,b)=>{$("#i-s").value=a;$("#i-e").value=b;$("#i-dr").innerHTML=`<span>${rangeText(a,b)}</span><span class="wdn">${jobDays({visits:[{start:a,end:b}]}).size} work days</span>`;$("#i-who").refresh();warnUpd()},{skip:{j:job.id,vi:i}});
+  if(isV)$("#i-dr").onclick=()=>pickOnSchedule($("#i-s").value,$("#i-e").value,(a,b,w)=>{if(w){who.splice(0,who.length,...w);whoTouched=true}$("#i-s").value=a;$("#i-e").value=b;$("#i-dr").innerHTML=`<span>${rangeText(a,b)}</span><span class="wdn">${jobDays({visits:[{start:a,end:b}]}).size} work days</span>`;$("#i-who").refresh();warnUpd()},{skip:{j:job.id,vi:i},title:refTitle(job)+(it.label?" · "+it.label:"")});
   $("#i-cancel").onclick=closeModal;
   $("#i-job").onclick=()=>{closeModal();openForm(job)};
   let armed=false;const del=$("#i-del");
@@ -792,11 +826,11 @@ function openForm(job,preset){
     if(!ok){$("#f-wd").textContent="Each visit’s finish must be on or after its start";return}
     const t={visits:j.visits};$("#f-wd").textContent=`${jobDays(t).size} work days across ${j.visits.length} visit${j.visits.length>1?"s":""}`};
   $("#vlist").addEventListener("change",e=>{const r=e.target.closest(".lrow");if(e.target.classList.contains("vs")){const en=r.querySelector(".ve");if(!en.value||en.value<e.target.value)en.value=e.target.value}wd()});
-  const pickVisit=i=>{pull();const v=j.visits[i];pickRange(v.start,v.end,(a,b)=>{pull();j.visits[i].start=a;j.visits[i].end=b;draw()},{skip:{j:j.id,vi:i}})};
+  const pickVisit=i=>{pull();const v=j.visits[i];pickOnSchedule(v.start,v.end,(a,b,w)=>{pull();j.visits[i].start=a;j.visits[i].end=b;if(w)j.visits[i].who=w;draw()},{skip:{j:j.id,vi:i},title:($("#f-title").value.trim()||"new job")+(j.visits.length>1?` · visit ${i+1}`:"")})};
   $("#vlist").addEventListener("click",e=>{const pk=e.target.closest("[data-pick]");if(pk){pickVisit(+pk.dataset.pick);return}
     const b=e.target.closest("[data-rmv]");if(!b)return;pull();j.visits.splice(+b.dataset.rmv,1);draw()});
   $("#elist").addEventListener("click",e=>{const b=e.target.closest("[data-rme]");if(!b)return;pull();j.events.splice(+b.dataset.rme,1);draw()});
-  $("#add-v").onclick=()=>{pull();const last=j.visits[j.visits.length-1];const s=last&&last.end?addDays(last.end,7):TODAY;pickRange(s,null,(a,b)=>{pull();j.visits.push({start:a,end:b,label:"",status:"booked"});draw()})};
+  $("#add-v").onclick=()=>{pull();const last=j.visits[j.visits.length-1];const s=last&&last.end?addDays(last.end,7):TODAY;pickOnSchedule(s,null,(a,b,w)=>{pull();j.visits.push({start:a,end:b,label:"",status:"booked",...(w?{who:w}:{})});draw()},{title:($("#f-title").value.trim()||"new job")+" · new visit"})};
   $("#add-e").onclick=()=>{pull();j.events.push({date:(j.visits[0]&&j.visits[0].start)||TODAY,label:"",status:"booked"});draw();document.querySelector("#elist .lrow:last-child .el").focus()};
   $("#f-colors").addEventListener("click",e=>{const b=e.target.closest("[data-c]");if(!b)return;j.color=b.dataset.c;document.querySelectorAll("#f-colors button").forEach(x=>x.setAttribute("aria-pressed",String(x===b)))});
   let crew=(Array.isArray(j.crew)?j.crew:[owner().id]).filter(id=>pById(id)),crewTouched=false;
@@ -828,6 +862,15 @@ function openForm(job,preset){
 
 // board interactions
 const board=$("#board");
+board.addEventListener("click",e=>{
+  if(!pickState)return;const days=e.target.closest(".days");if(!days)return;
+  e.stopImmediatePropagation();e.preventDefault();
+  if(suppressClick){suppressClick=false;return} // that was a drag to move around, not a tap
+  const d=addDays(start,dayAt(days,e.clientX)),row=e.target.closest(".prow[data-pid]"),s=pickState;
+  if(row)s.pid=row.dataset.pid;
+  if(!s.a||s.b){s.a=d;s.b=null}else if(d<s.a){s.a=d}else s.b=d;
+  render();pickBar();
+},true);
 // slim the job column while the day grid is scrolled sideways (phones only, via CSS)
 // zoom: two-finger pinch on phones, Ctrl/⌘ + scroll or trackpad pinch on desktop.
 // Scales the day columns around the point between your fingers; remembered on this device.
@@ -883,7 +926,7 @@ board.addEventListener("keydown",e=>{
   if(g&&e.altKey&&(e.key==="ArrowUp"||e.key==="ArrowDown")){e.preventDefault();const id=g.dataset.edit;const l=sorted().map(j=>j.id);const i=l.indexOf(id);moveTo(id,i+(e.key==="ArrowUp"?-1:1));const ng=board.querySelector(`[data-edit="${id}"]`);if(ng)ng.focus();return}if((e.key==="Enter"||e.key===" ")&&e.target.matches("[data-edit],[data-new],[data-editp],[data-addp]")){e.preventDefault();e.target.click()}});
 let mdrag=null;
 board.addEventListener("pointerdown",e=>{
-  const m=e.target.closest("[data-mk]");if(!m||e.button>0)return;
+  const m=e.target.closest("[data-mk]");if(!m||e.button>0||pickState)return;
   const job=byId(m.dataset.mk),ev=job.events[+m.dataset.e];
   const days=m.closest(".days");
   mdrag={m,job,ev,x:e.clientX,days,d0:dayAt(days,e.clientX),orig:ev.date,moved:false,i:+m.dataset.e};
@@ -911,7 +954,7 @@ function moveTo(id,to){
 }
 function tip(t){let el=$("#holdtip");if(!t){if(el)el.remove();return}if(!el){el=document.createElement("div");el.id="holdtip";el.className="holdtip";document.body.appendChild(el)}el.textContent=t}
 board.addEventListener("pointerdown",e=>{
-  const nm=e.target.closest(".row[data-id] [data-edit]");if(!nm||e.button>0)return;
+  const nm=e.target.closest(".row[data-id] [data-edit]");if(!nm||e.button>0||pickState)return;
   const id=nm.dataset.edit,row=nm.closest(".row"),pid=e.pointerId,x=e.clientX,y=e.clientY;
   hold={x,y,timer:setTimeout(()=>{
     hold=null;try{nm.setPointerCapture(pid)}catch(err){}
@@ -956,7 +999,7 @@ const endPan=()=>{if(!pan)return;if(pan.moved){suppressClick=true;setTimeout(()=
 board.addEventListener("pointerup",endPan);board.addEventListener("pointercancel",endPan);
 let drag=null;
 board.addEventListener("pointerdown",e=>{
-  const bar=e.target.closest("[data-bar]");if(!bar||e.button>0)return;
+  const bar=e.target.closest("[data-bar]");if(!bar||e.button>0||pickState)return;
   const job=byId(bar.dataset.bar),vi=+bar.dataset.v,v=job.visits[vi];
   const days=bar.closest(".days");
   drag={bar,job,v,mode:e.target.dataset.h||"m",x:e.clientX,days,d0:dayAt(days,e.clientX),orig:{start:v.start,end:v.end},moved:false};
@@ -1085,7 +1128,7 @@ document.addEventListener("pointerdown",e=>{if(e.pointerType==="mouse")return;co
 document.addEventListener("pointermove",e=>{if(lp&&Math.hypot(e.clientX-lp.x,e.clientY-lp.y)>8){clearTimeout(lp.t);lp=null}});
 ["pointerup","pointercancel"].forEach(t=>document.addEventListener(t,()=>{if(lp){clearTimeout(lp.t);lp=null}}));
 document.addEventListener("click",e=>{if(suppressClick)return;if($("#pmenu")&&!e.target.closest("#pmenu"))closePersonMenu()},true);
-document.addEventListener("keydown",e=>{if(e.key!=="Escape")return;if($("#pmenu")){closePersonMenu();return}if(!document.querySelector(".rp-scrim")&&$("#modal").innerHTML)closeModal()});
+document.addEventListener("keydown",e=>{if(e.key!=="Escape")return;if(pickState&&!document.querySelector(".rp-scrim")){endPick(false);return}if($("#pmenu")){closePersonMenu();return}if(!document.querySelector(".rp-scrim")&&$("#modal").innerHTML)closeModal()});
 const menu=$("#menu"),moreBtn=$("#morebtn");
 const closeMenu=()=>{menu.hidden=true;moreBtn.setAttribute("aria-expanded","false")};
 moreBtn.onclick=e=>{e.stopPropagation();const open=menu.hidden;menu.hidden=!open;moreBtn.setAttribute("aria-expanded",String(open));
