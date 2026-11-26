@@ -78,6 +78,7 @@ head = '''<!doctype html>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Schedule">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/icon-180.png">
 <link rel="icon" href="/icon-180.png">
@@ -90,10 +91,13 @@ page = head + src[:style_end] + "\n</head>\n<body>\n" + src[style_end:] + "\n</b
 
 manifest = {"name": "Site Schedule", "short_name": "Schedule", "start_url": "/", "display": "standalone",
             "background_color": "#F1F2EE", "theme_color": "#1F2A26",
-            "icons": [{"src": "/icon-180.png", "sizes": "180x180", "type": "image/png"},
-                      {"src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"}]}
+            "id": "/", "scope": "/",
+            "icons": [{"src": "/icon-192.png", "sizes": "192x192", "type": "image/png"},
+                      {"src": "/icon-512.png", "sizes": "512x512", "type": "image/png"},
+                      {"src": "/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}]}
 seed = []  # no bundled jobs: updates must never touch the live data
-icons = {n: base64.b64encode((here / f"icon-{n}.png").read_bytes()).decode() for n in (180, 512)}
+icons = {n: base64.b64encode((here / f"icon-{n}.png").read_bytes()).decode() for n in ("180", "192", "512", "maskable-512")}
+sw = (here.parent / "tools" / "sw.js").read_text()
 
 worker = f'''// Site Schedule — Cloudflare Worker
 // One file: serves the app and stores jobs in a D1 database.
@@ -101,7 +105,8 @@ worker = f'''// Site Schedule — Cloudflare Worker
 
 const HTML = {json.dumps(page)};
 const MANIFEST = {json.dumps(json.dumps(manifest))};
-const ICONS = {json.dumps({"/icon-180.png": icons[180], "/icon-512.png": icons[512]})};
+const ICONS = {json.dumps({"/icon-"+k+".png": v for k, v in icons.items()})};
+const SW = {json.dumps(sw)};
 // No bundled jobs. Your jobs live in the D1 database and are never changed by a code update.
 const SEED = {json.dumps(seed)};
 
@@ -164,6 +169,8 @@ export default {{
     }} catch (err) {{
       return json({{ error: "Server error: " + (err && err.message || err) }}, 500);
     }}
+    if (url.pathname === "/sw.js")
+      return new Response(SW, {{ headers: {{ "content-type": "application/javascript", "cache-control": "no-cache" }} }});
     if (url.pathname === "/manifest.webmanifest")
       return new Response(MANIFEST, {{ headers: {{ "content-type": "application/manifest+json" }} }});
     if (ICONS[url.pathname]) {{

@@ -365,6 +365,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
           <button role="menuitem" data-act="archive">Archived jobs</button>
           <button role="menuitem" data-act="tags">Tags…</button>
           <button role="menuitem" data-act="settings">Settings</button>
+          <button role="menuitem" data-act="install" id="installItem" hidden>Install app on this device</button>
         </div></div>
     </div>
   </header>
@@ -1310,6 +1311,26 @@ async function printSchedule(){
   try{doc.save(fname);setStatus("PDF saved: "+fname)}
   catch(err){try{const u=doc.output("bloburl");const w=window.open(u,"_blank");setStatus(w?"PDF opened in a new tab":"Couldn’t save the PDF here. Try the test site or the live app.")}catch(e2){setStatus("Couldn’t save the PDF here. Try the test site or the live app.")}}
 }
+// ---------- install as an app (Android: install prompt; iPhone: Add to Home Screen)
+let installEvt=null;
+const isStandalone=()=>matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;
+const isIOS=()=>/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+const canInstall=()=>!!document.querySelector('link[rel="manifest"]')&&!isStandalone();
+function showInstallItem(){const it=$("#installItem");if(it)it.hidden=!(canInstall()&&(installEvt||isIOS()||/Android/.test(navigator.userAgent)))}
+window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();installEvt=e;showInstallItem()});
+window.addEventListener("appinstalled",()=>{installEvt=null;showInstallItem();setStatus("Installed. Open Site Schedule from your home screen.")});
+function installApp(){
+  if(installEvt){installEvt.prompt();installEvt.userChoice.finally(()=>{installEvt=null;showInstallItem()});return}
+  const ios=isIOS();
+  modal(`<h2>Install on this ${ios?"iPhone":"phone"}</h2>
+    ${ios?`<ol style="margin:0;padding-left:20px;display:grid;gap:6px;font-size:14px"><li>Open this page in <b>Safari</b>.</li><li>Tap the <b>Share</b> button (the square with an arrow).</li><li>Scroll down and tap <b>Add to Home Screen</b>, then <b>Add</b>.</li></ol>`
+      :`<ol style="margin:0;padding-left:20px;display:grid;gap:6px;font-size:14px"><li>Open this page in <b>Chrome</b>.</li><li>Tap the <b>⋮</b> menu at the top right.</li><li>Tap <b>Install app</b> (or <b>Add to Home screen</b>), then <b>Install</b>.</li></ol>`}
+    <div class="wd">It then opens full screen from its own icon, like any other app.</div>
+    <div class="acts"><div></div><div><button type="button" class="primary" id="inst-ok">OK</button></div></div>`,"Install");
+  $("#inst-ok").onclick=closeModal;
+}
+if(canInstall()&&"serviceWorker" in navigator&&(location.protocol==="https:"||location.hostname==="localhost")){try{navigator.serviceWorker.register("sw.js").catch(()=>{})}catch(e){}}
+showInstallItem();
 // put date d at the left edge of the day grid
 function goTo(d,keepSlim){const b=$("#board"),h=b.querySelector(`.row.head .dh[data-d="${d}"]`);if(!h)return;b.scrollLeft=h.offsetLeft;if(!keepSlim)b.classList.remove("slim")}
 function scrollToToday(){if(zoom!==1&&!board.style.getPropertyValue("--dayw")){const z=zoom;zoom=1;applyZoom(z);$("#zoomtip")?.remove()}home=homeStart();if(ensureRange(home,home))render();goTo(home);anchor=$("#board").scrollLeft}
@@ -1347,7 +1368,7 @@ const closeMenu=()=>{menu.hidden=true;moreBtn.setAttribute("aria-expanded","fals
 moreBtn.onclick=e=>{e.stopPropagation();const open=menu.hidden;menu.hidden=!open;moreBtn.setAttribute("aria-expanded",String(open));
   menu.querySelector(".msort").textContent=sortMode==="date"?"Sort: by next visit ✓ (switch to manual)":"Sort: manual ✓ (switch to next visit)";menu.querySelector(".msort").hidden=view!=="jobs"};
 menu.onclick=e=>{const b=e.target.closest("[data-act]");if(!b)return;closeMenu();const a=b.dataset.act;
-  if(a==="print")printSchedule();else if(a==="settings")openSettings();else if(a==="people")openPeople();else if(a==="archive")openArchive();else if(a==="leave")openLeave(null,null,null);else if(a==="tags")openTags();
+  if(a==="print")printSchedule();else if(a==="settings")openSettings();else if(a==="people")openPeople();else if(a==="archive")openArchive();else if(a==="leave")openLeave(null,null,null);else if(a==="tags")openTags();else if(a==="install")installApp();
   else if(a==="sort"){sortMode=sortMode==="date"?"manual":"date";render()}};
 document.addEventListener("click",e=>{if(!menu.hidden&&!e.target.closest(".more"))closeMenu()});
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!menu.hidden)closeMenu()});

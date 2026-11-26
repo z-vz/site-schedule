@@ -108,6 +108,11 @@ head = f'''<!doctype html>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#1F2A26">
 <meta name="robots" content="noindex">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Schedule">
+<link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="icon" href="icons/icon-180.png">
 <style>html{{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}}body{{margin:0}}[hidden]{{display:none!important}}</style>
@@ -115,6 +120,13 @@ head = f'''<!doctype html>
 style_end = src.index("</style>") + len("</style>")
 page = head + src[:style_end].replace("<title>Site Schedule</title>", f"<title>Site Schedule {version} (test)</title>") + "\n</head>\n<body>\n" + src[style_end:] + "\n</body>\n</html>\n"
 (root / "index.html").write_text(page)
+manifest = {"name": f"Site Schedule {version} (test)", "short_name": "Schedule test", "id": "./", "start_url": "./", "scope": "./",
+            "display": "standalone", "background_color": "#F1F2EE", "theme_color": "#1F2A26",
+            "icons": [{"src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png"},
+                      {"src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png"},
+                      {"src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}]}
+(root / "manifest.webmanifest").write_text(json.dumps(manifest, indent=1))
+(root / "sw.js").write_text((root / "tools" / "sw.js").read_text())
 print("index.html", len(page), "bytes, version", version)
 
 # Preview copy for Claude (not committed): same page without the document wrapper,
