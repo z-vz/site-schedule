@@ -405,8 +405,7 @@ const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;"
 
 // every time the app opens it sorts by the next visit; Manual order is one tap away
 let sortMode="date";
-// phones open on yesterday so today sits near the left edge; desktop shows last week for context
-const homeStart=()=>matchMedia("(max-width:640px)").matches?addDays(TODAY,-1):addDays(mondayOf(TODAY),-7);
+const homeStart=()=>mondayOf(TODAY); // open on Monday of this week (phone and desktop)
 // the chart is one long timeline: it starts 4 weeks before the home date and grows as you scroll
 let home=homeStart();
 let start=addDays(home,-28),endDate=addDays(home,56),anchor=0;
